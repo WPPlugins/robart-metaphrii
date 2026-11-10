@@ -1,0 +1,13 @@
+<svg id="Layer_3" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 100 100">
+  <defs>
+    <style>
+      .st0 {
+        fill: #ddd;
+      }
+    </style>
+  </defs>
+  <rect class="st0" x="35.76" y="8.8" width="60.55" height="20.05"/>
+  <rect class="st0" x="35.76" y="40.21" width="60.55" height="20.05"/>
+  <rect class="st0" x="35.76" y="71.61" width="60.55" height="20.05"/>
+  <polygon class="st0" points="21.36 28.86 30.63 28.86 16.89 9 3.65 28.86 12.92 28.86 12.92 71.61 3.65 71.61 17.39 91.47 30.63 71.61 21.36 71.61 21.36 28.86"/>
+</svg>

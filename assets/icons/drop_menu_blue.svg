@@ -1,0 +1,15 @@
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 50 50">
+  <defs>
+    <style>
+      .st0 {
+        fill: #5184b3;
+      }
+    </style>
+  </defs>
+  <rect class="st0" x="17.94" y="18.1" width="19.02" height="2.45"/>
+  <rect class="st0" x="17.94" y="24.22" width="19.02" height="2.45"/>
+  <rect class="st0" x="17.94" y="30.36" width="19.02" height="2.45"/>
+  <rect class="st0" x="17.94" y="36.09" width="19.02" height="2.45"/>
+  <path class="st0" d="M39.26,5.79H9.43c-1.64,0-2.96,1.33-2.96,2.96v4.65h35.76v-4.65c0-1.64-1.33-2.96-2.96-2.96ZM37.84,12.1l-2.22-4.44h4.85l-2.63,4.44Z"/>
+  <path class="st0" d="M40.22,14.61v27.42H14.43V14.61h25.79M42.22,12.61H12.43v31.42h29.79V12.61h0Z"/>
+</svg>

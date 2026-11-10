@@ -1,0 +1,32 @@
+<svg id="Layer_3" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 100 100">
+  <defs>
+    <style>
+      .st0 {
+        fill: none;
+        stroke: #ddd;
+        stroke-miterlimit: 10;
+        stroke-width: 2.5px;
+      }
+
+      .st1 {
+        fill: #ddd;
+      }
+    </style>
+  </defs>
+  <rect class="st1" x="36.07" y="5.53" width="27.71" height="21.9" rx="4.78" ry="4.78"/>
+  <rect class="st1" x="38.61" y="47.17" width="21.36" height="16.89" rx="4.78" ry="4.78"/>
+  <rect class="st1" x="9.5" y="47.17" width="21.36" height="16.89" rx="4.78" ry="4.78"/>
+  <rect class="st1" x="3.98" y="78.04" width="13.59" height="13.91" rx="4.78" ry="4.78"/>
+  <rect class="st1" x="23.21" y="78.04" width="13.59" height="13.91" rx="4.78" ry="4.78"/>
+  <rect class="st1" x="42.44" y="78.04" width="13.59" height="13.91" rx="4.78" ry="4.78"/>
+  <rect class="st1" x="61.67" y="78.04" width="13.59" height="13.91" rx="4.78" ry="4.78"/>
+  <rect class="st1" x="80.9" y="78.04" width="13.59" height="13.91" rx="4.78" ry="4.78"/>
+  <rect class="st1" x="67.73" y="47.17" width="21.36" height="16.89" rx="4.78" ry="4.78"/>
+  <path class="st0" d="M49.4,24.38v31.24"/>
+  <path class="st0" d="M19.31,54.08v-10.66c0-3.34,1.99-6.05,4.45-6.05h51.27c2.46,0,4.45,2.71,4.45,6.05v11.99"/>
+  <path class="st0" d="M10.78,85v-10.1c0-2.4,1.43-4.34,3.2-4.34h31.96c1.77,0,3.2,1.94,3.2,4.34v9.41"/>
+  <line class="st0" x1="19.18" y1="55.42" x2="19.18" y2="70.25"/>
+  <line class="st0" x1="30.11" y1="70.25" x2="30.11" y2="84.31"/>
+  <path class="st0" d="M68.17,83.7v-9.17c0-2.03,1.21-3.67,2.71-3.67h14.07c1.49,0,2.71,1.64,2.71,3.67v9.01"/>
+  <line class="st0" x1="78.87" y1="57.56" x2="78.87" y2="70.4"/>
+</svg>

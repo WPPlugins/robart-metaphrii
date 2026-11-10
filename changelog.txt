@@ -1,0 +1,55 @@
+RobArt Metaphrii: changelog for versions 0.3.7 and earlier.
+The latest versions are in readme.txt.
+
+= 0.3.7 =
+* Renamed from LinguifiWP to RobArt Metaphrii: new plugin name, slug, text domain and internal prefix. The plugin had not been released, so no data migration is needed.
+* Added: translates theme and plugin text written with WordPress translation functions, and switches WordPress to the visitor's language on the front end so installed language packs and the page language attribute follow.
+* Added: the scanner collects translation-ready theme and plugin text once per message, and skips strings that contain only markup and placeholders.
+* Changed: Scanner import buttons now show how many ticked strings they will import, and are disabled when none are ticked.
+* Changed: the admin menu label is shortened to Metaphrii.
+* Fixed: translated menu labels now appear on the site.
+* Fixed: the setup wizard's database confirmation box opened off-screen.
+* Fixed: the setup wizard showed table names with a fixed wp_ prefix instead of the site's own prefix.
+* Fixed: the system check and System Info reported the PHP Parser library as missing when it was installed.
+* Fixed: pages no longer log database errors before the setup wizard has created the tables.
+* Fixed: re-running table setup no longer logs key errors or risks duplicate indexes.
+
+= 0.3.6 =
+* Security: internal hardening.
+
+= 0.3.5 =
+* Security: internal hardening.
+
+= 0.3.4 =
+* Security: internal hardening.
+
+= 0.3.3 =
+* Fixed native colour pickers (`<input type="color">`) being squashed to a thin line under WordPress 7.0 — restored to a proper 48×30 swatch
+* Added a custom chevron arrow, right padding, and 110px minimum width to select dropdowns so the arrow no longer overlaps the option text under WordPress 7.0
+
+= 0.3.2 =
+* WordPress 7.0 compatibility — restored familiar form, button, checkbox and radio styling that WP 7.0 changed
+
+= 0.3.0 =
+* Added Dashboard doc modals — User Manual, README, and Licence open in scrollable in-panel readers
+* Added full WP.org-format readme.txt, README.md, GPL v2 licence, and docs/manual.md
+
+= 0.2.0 =
+* Added AI auto-translation with DeepL, Google Translate, and OpenAI provider chain with automatic fallback
+* Added AI usage tracking with per-provider progress bars (lifetime / monthly / running total)
+* Added Side Tab switcher type — tab docked to left or right viewport edge (PRO)
+* Added Flags Expand mode — single flag expands to full list on click
+* Added Custom CSS editor with CodeMirror and live preview (PRO)
+* Added Google Sheets GOOGLETRANSLATE workflow tutorial in Converter (PRO)
+* Added theme-aware nav menu placement — detects footer menu support automatically
+* Fixed inline switcher separator — now renders as real HTML element (CSS content: var() limitation)
+* Wired flag size CSS variable to frontend switcher output
+* Added full theme reset CSS across all switcher types
+
+= 0.1.0 =
+* Initial release
+* Scanner, Translations, Languages, Converter, Design, Settings panels
+* Dropdown, Inline List, Flags Row, and Floating Blob switcher types
+* CSV / PO / JSON / ZIP import and export
+* Language cookie persistence
+* Setup wizard

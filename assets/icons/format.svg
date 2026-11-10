@@ -1,0 +1,16 @@
+<svg id="Layer_3" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 100 100">
+  <defs>
+    <style>
+      .st0 {
+        fill: #ddd;
+      }
+    </style>
+  </defs>
+  <path class="st0" d="M83.15,93.37H17.12V5.24h66.03v88.13ZM22.12,88.37h56.03V10.24H22.12v78.13Z"/>
+  <rect class="st0" x="46.48" y="18.6" width="23.9" height="5"/>
+  <rect class="st0" x="46.48" y="31.49" width="23.9" height="5"/>
+  <rect class="st0" x="30.15" y="44.39" width="40.23" height="5"/>
+  <rect class="st0" x="30.15" y="57.29" width="40.23" height="5"/>
+  <rect class="st0" x="30.15" y="70.18" width="24.94" height="5"/>
+  <path class="st0" d="M30.15,23.51v-4.66h13.67v4.66h-4.13v16.38h-5.48v-16.38h-4.07Z"/>
+</svg>

@@ -1,0 +1,26 @@
+#ramph_dashboard_widget .inside { padding: 0; margin: 0; }
+.ramph-dw-wrap { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; }
+.ramph-dw-header { background: #4a6fa5; padding: 12px 14px; display: flex; align-items: center; gap: 10px; border-radius: 0; }
+.ramph-dw-header img { height: 20px; width: auto; }
+.ramph-dw-header span { color: rgba(255,255,255,0.75); font-size: 12px; }
+.ramph-dw-body { padding: 14px; }
+.ramph-dw-meta { display: flex; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.ramph-dw-meta-item { background: #f0f4f8; border-radius: 6px; padding: 8px 12px; flex: 1; min-width: 80px; }
+.ramph-dw-meta-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+.ramph-dw-meta-value { font-size: 18px; font-weight: 700; color: #2c3e50; line-height: 1; }
+.ramph-dw-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #888; margin-bottom: 8px; }
+.ramph-dw-lang-row { margin-bottom: 10px; }
+.ramph-dw-lang-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.ramph-dw-lang-name { font-size: 13px; color: #333; }
+.ramph-dw-lang-pct { font-size: 12px; font-weight: 600; color: #4a6fa5; }
+.ramph-dw-bar-bg { background: #e8edf2; border-radius: 4px; height: 6px; overflow: hidden; }
+.ramph-dw-bar-fill { height: 100%; border-radius: 4px; background: #4a6fa5; transition: width .3s; }
+.ramph-dw-bar-fill--complete { background: #27ae60; }
+.ramph-dw-divider { border: none; border-top: 1px solid #eee; margin: 14px 0; }
+.ramph-dw-footer { display: flex; gap: 8px; }
+.ramph-dw-btn { display: inline-block; padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; text-decoration: none; }
+.ramph-dw-btn--primary { background: #4a6fa5; color: #fff; }
+.ramph-dw-btn--primary:hover { background: #3a5a8f; color: #fff; }
+.ramph-dw-btn--ghost { background: #f0f4f8; color: #4a6fa5; }
+.ramph-dw-btn--ghost:hover { background: #e0e8f0; color: #4a6fa5; }
+.ramph-dw-scan-note { font-size: 11px; color: #999; margin-top: 10px; }

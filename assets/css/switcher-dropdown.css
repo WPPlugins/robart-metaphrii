@@ -1,0 +1,151 @@
+/**
+ * FILE: switcher-dropdown.css
+ * PATH: /wp-content/plugins/robart-metaphrii/assets/css/switcher-dropdown.css
+ * VERSION: 0.1.0
+ *
+ * Styles for the Dropdown switcher type.
+ *
+ Copyright © Rob Art | Illustration 2026
+ * All Rights Reserved.
+ */
+
+/* Reset theme list styles when injected into a nav menu <li> */
+li.ramph-nav-item {
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+    display: flex !important;
+    align-items: center !important;
+}
+li.ramph-nav-item::before,
+li.ramph-nav-item::after {
+    display: none !important;
+    content: none !important;
+}
+
+.ramph-switcher--dropdown {
+    position: relative;
+    display: inline-block;
+    font-family: inherit;
+    font-size: 14px;
+    margin-left: var(--sw-menu-gap, 16px);
+}
+
+.ramph-switcher-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--sw-bg);
+    color: var(--sw-text);
+    border: var(--sw-border-width) solid var(--sw-border);
+    border-radius: var(--sw-radius);
+    cursor: pointer;
+    font-size: inherit;
+    line-height: 1.4;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+}
+
+.ramph-switcher-toggle:hover {
+    opacity: 0.85;
+}
+
+.ramph-switcher-arrow {
+    font-size: 14px;
+    opacity: 0.6;
+    transition: transform 0.15s;
+}
+
+.ramph-switcher-toggle[aria-expanded="true"] .ramph-switcher-arrow {
+    transform: rotate(180deg);
+}
+
+.ramph-switcher-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 100%;
+    background: var(--sw-bg);
+    border: var(--sw-border-width) solid var(--sw-border);
+    border-radius: var(--sw-radius);
+    box-shadow: 0 4px 12px rgba(0,0,0,.12);
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 4px 0 !important;
+    z-index: 9999;
+}
+
+.ramph-switcher-menu li {
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+}
+.ramph-switcher-menu li::before,
+.ramph-switcher-menu li::after {
+    display: none !important;
+    content: none !important;
+}
+
+.ramph-switcher-menu--open {
+    display: block;
+}
+
+/* Inside a theme's nav menu: themes park sub-menus off-screen (left: -999em) or hide them
+   until hover; the open switcher menu keeps its own position and stays visible. */
+.ramph-switcher .ramph-switcher-menu.ramph-switcher-menu--open {
+    display: block !important;
+    left: 0 !important;
+    right: auto !important;
+    top: calc(100% + 4px) !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    clip: auto !important;
+    height: auto !important;
+    max-height: none !important;
+}
+
+/* In a scrolling/clipping box (mobile drawers): open in place, pushing content down. */
+.ramph-switcher .ramph-switcher-menu.ramph-switcher-menu--open.ramph-switcher-menu--inflow {
+    position: static !important;
+    margin-top: 4px !important;
+    box-shadow: none;
+}
+
+.ramph-sw-flag {
+    font-size: var(--sw-flag-size, 22px);
+    line-height: 1;
+    vertical-align: middle;
+}
+
+.ramph-switcher--dropdown .ramph-switcher-option {
+    display: block;
+    padding: 7px 14px;
+    color: var(--sw-text);
+    text-decoration: none;
+    white-space: nowrap;
+    font-size: 13px;
+    transition: background 0.1s;
+}
+
+.ramph-switcher--dropdown .ramph-switcher-option:hover {
+    background: rgba(0,0,0,.04);
+    color: var(--sw-text);
+    text-decoration: none;
+}
+
+.ramph-switcher--dropdown .ramph-switcher-option--current {
+    font-weight: 600;
+    background: var(--sw-active-bg);
+    color: var(--sw-active-text);
+}
+
+.ramph-switcher--dropdown .ramph-switcher-option--current:hover {
+    background: var(--sw-active-bg);
+    color: var(--sw-active-text);
+}

@@ -1,0 +1,19 @@
+<svg id="Layer_2" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 500 500">
+  <defs>
+    <style>
+      .st0 {
+        fill: #ddd;
+      }
+    </style>
+  </defs>
+  <g>
+    <polygon class="st0" points="68.01 176.93 171.97 176.93 171.97 143.3 69.08 143.3 68.01 176.93"/>
+    <polygon class="st0" points="171.97 298.15 171.97 210.56 66.94 210.56 64.21 296.09 20.31 296.09 118.09 430.14 214.27 298.66 171.97 298.15"/>
+    <polygon class="st0" points="171.97 108.73 171.97 77.24 71.19 77.24 70.19 108.73 171.97 108.73"/>
+  </g>
+  <rect class="st0" x="226.78" y="104.63" width="228.31" height="31.49" rx="15.75" ry="15.75"/>
+  <rect class="st0" x="226.78" y="169.44" width="193.23" height="31.49" rx="15.75" ry="15.75"/>
+  <rect class="st0" x="226.78" y="234.25" width="161.96" height="31.49" rx="15.75" ry="15.75"/>
+  <rect class="st0" x="226.78" y="299.07" width="129.9" height="31.49" rx="15.75" ry="15.75"/>
+  <rect class="st0" x="226.78" y="363.88" width="80.7" height="31.49" rx="15.75" ry="15.75"/>
+</svg>
