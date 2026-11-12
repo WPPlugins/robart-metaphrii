@@ -3,7 +3,7 @@
  * Plugin Name: RobArt Metaphrii
  * Plugin URI:  https://robart-illustration.eu/plugins-wordpress-development/robart-metaphrii/
  * Description: Translation management that actually works. Manage multilingual content with complete control — nothing goes live without your approval.
- * Version:     1.0.2
+ * Version:     1.0.3
  * Author:      robword
  * Author URI:  https://robart-illustration.eu
  * License:     GPL-2.0-or-later
@@ -34,12 +34,12 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 // phpcs:disable WordPress.WP.EnqueuedResourceParameters.MissingVersion
 
 // Constants
-define( 'RAMPH_VERSION',      '1.0.2' );
+define( 'RAMPH_VERSION',      '1.0.3' );
 define( 'RAMPH_DB_SCHEMA',    2 );       // bump when core/database.php table definitions change
 define( 'RAMPH_PATH',         plugin_dir_path( __FILE__ ) );
 define( 'RAMPH_URL',          plugin_dir_url( __FILE__ ) );
 define( 'RAMPH_BASENAME',     plugin_basename( __FILE__ ) );
-define( 'RAMPH_PURCHASE_URL', 'https://rob-art-plugs-books.lemonsqueezy.com/checkout/buy/37bafa41-1f7f-4c89-8cde-b096413098f2' );
+define( 'RAMPH_PURCHASE_URL', 'https://rob-art-plugs-books.lemonsqueezy.com/checkout/buy/83741fb4-6dea-40ad-82a1-c2eaddd3b19e' );
 
 // ── Free/Pro seam ────────────────────────────────────────────────────────────
 // The Pro package (pro/, never in the WordPress.org build) defines the real licence

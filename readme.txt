@@ -6,7 +6,7 @@ Tags: translation, multilingual, language switcher, i18n, localisation
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Copyright: Copyright © Rob Art | Illustration 2026
@@ -147,6 +147,9 @@ For bug reports or feature requests, please use the support forum on the plugin 
 
 == Changelog ==
 
+= 1.0.3 =
+* Fixed: the upgrade button now opens the current RobArt Metaphrii checkout.
+
 = 1.0.2 =
 * Changed: translate your site into as many languages as you like, and edit every language on each row of the translation editor.
 * Changed: the theme scanner now reads PHP files with PHP's own tokenizer, so the plugin no longer bundles any third-party libraries.
@@ -193,6 +196,9 @@ For bug reports or feature requests, please use the support forum on the plugin 
 Older versions (0.3.7 and earlier) are listed in changelog.txt in the plugin folder.
 
 == Upgrade Notice ==
+
+= 1.0.3 =
+The upgrade button now opens the current RobArt Metaphrii checkout.
 
 = 1.0.2 =
 Every language is editable in the translation editor, the scanner no longer needs bundled libraries, and imported translations are handled more safely.
