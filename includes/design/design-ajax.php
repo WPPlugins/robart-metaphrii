@@ -48,6 +48,11 @@ function ramph_ajax_save_design() {
     if ( ! in_array( $position, $allowed_positions, true ) ) $position = 'bottom-right';
     $settings['sw_position'] = $position;
 
+    // Pop-out direction for the floating blob's language menu.
+    $popout = isset( $_POST['sw_popout'] ) ? sanitize_text_field( wp_unslash( $_POST['sw_popout'] ) ) : 'auto';
+    if ( ! in_array( $popout, array( 'auto', 'up', 'down' ), true ) ) $popout = 'auto';
+    $settings['sw_popout'] = $popout;
+
     // Add-on fields (Pro: inject selector, offsets, custom CSS) — see pro/design.php
     $settings = (array) apply_filters( 'ramph_design_save_settings', $settings );
 
@@ -122,6 +127,7 @@ function ramph_ajax_design_preview() {
         'switcher_style'      => sanitize_text_field( wp_unslash( $_POST['switcher_style'] ?? 'dropdown' ) ),
         'sw_placement'        => sanitize_text_field( wp_unslash( $_POST['sw_placement'] ?? 'shortcode' ) ),
         'sw_position'         => sanitize_text_field( wp_unslash( $_POST['sw_position'] ?? 'bottom-right' ) ),
+        'sw_popout'           => sanitize_text_field( wp_unslash( $_POST['sw_popout'] ?? 'auto' ) ),
         'sw_offset_x'         => max( 0,   intval( wp_unslash( $_POST['sw_offset_x'] ?? 20 ) ) ),
         'sw_offset_y'         => max( -35, min( 200, intval( wp_unslash( $_POST['sw_offset_y'] ?? 0 ) ) ) ),
         'sw_name_format'      => sanitize_text_field( wp_unslash( $_POST['sw_name_format'] ?? 'english' ) ),

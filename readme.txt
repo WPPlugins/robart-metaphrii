@@ -4,9 +4,9 @@ Contributors: robword
 Donate link: https://paypal.me/robsnowcreative
 Tags: translation, multilingual, language switcher, i18n, localisation
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.0.3
+Stable tag: 1.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Copyright: Copyright © Rob Art | Illustration 2026
@@ -147,6 +147,10 @@ For bug reports or feature requests, please use the support forum on the plugin 
 
 == Changelog ==
 
+= 1.1.0 =
+* New: the Floating Blob switcher now has a pop-out direction choice on the Alignment tab — let the language menu open upwards, downwards, or automatically based on which corner the blob sits in.
+* Changed: the design preview reflects the pop-out direction as you change it.
+
 = 1.0.3 =
 * Fixed: the upgrade button now opens the current RobArt Metaphrii checkout.
 
@@ -196,6 +200,9 @@ For bug reports or feature requests, please use the support forum on the plugin 
 Older versions (0.3.7 and earlier) are listed in changelog.txt in the plugin folder.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+The Floating Blob switcher can now open its language menu upwards, downwards, or automatically — set it on the Alignment tab.
 
 = 1.0.3 =
 The upgrade button now opens the current RobArt Metaphrii checkout.

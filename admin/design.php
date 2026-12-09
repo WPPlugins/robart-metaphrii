@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  */
 function ramph_design_settings() {
     $keys = array(
-        'switcher_style','sw_placement','sw_position','sw_offset_x','sw_offset_y',
+        'switcher_style','sw_placement','sw_position','sw_popout','sw_offset_x','sw_offset_y',
         'sw_name_format','sw_flag_size','sw_bg','sw_text','sw_border','sw_border_width',
         'sw_active_bg','sw_active_text','sw_radius','sw_custom_css',
         'sw_separator','sw_margin_top','sw_margin_bottom','sw_padding','sw_gap','sw_align','sw_menu_gap',

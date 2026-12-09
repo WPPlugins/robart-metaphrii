@@ -70,6 +70,7 @@
         d.sw_active_text      = gv('sw_active_text',  '#ffffff');
         d.sw_radius           = gv('sw_radius',       '6');
         d.sw_position         = gv('sw_position',     'bottom-right');
+        d.sw_popout           = gv('sw_popout',        'auto');
         d.sw_offset_x         = gv('sw_offset_x',     '20');
         d.sw_offset_y         = gv('sw_offset_y',     '0');
         d.sw_margin_top       = gv('sw_margin_top',   '0');
@@ -242,8 +243,20 @@
     }
 
     function buildAlignmentControls(type, s) {
-        // Floating and sidetab have no alignment concept — show note instead
-        if (type === 'floating' || type === 'sidetab') {
+        // Floating: the blob's corner is set in the Position tab, but the
+        // direction its language menu pops out is an alignment choice.
+        if (type === 'floating') {
+            return cardOpen('Pop-out direction') +
+                '<p class="ramph-set-hint" style="margin:0 0 10px;">Which way the language menu opens from the blob.</p>' +
+                selectRow('Menu opens', 'sw_popout', [
+                    ['auto','Auto (based on corner)'],
+                    ['up','Upwards'],
+                    ['down','Downwards']
+                ], s.sw_popout || 'auto') +
+                cardClose();
+        }
+        // Sidetab has no alignment concept — keep the pointer note.
+        if (type === 'sidetab') {
             return '<p class="ramph-set-hint" style="padding:12px 0;">Alignment is set in the Position tab for this switcher type.</p>';
         }
         var placementCard = TYPES_WITH_PLACEMENT.indexOf(type) >= 0 ? buildLocationSideCard() : '';

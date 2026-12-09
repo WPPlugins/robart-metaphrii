@@ -47,6 +47,7 @@ function ramph_default_settings() {
         // Switcher design
         'sw_placement'          => 'shortcode',  // shortcode | floating | sidetab | menu
         'sw_position'           => 'bottom-right', // bottom-right | bottom-left | top-right | top-left | middle-right | middle-left
+        'sw_popout'             => 'auto',       // floating menu direction: auto | up | down
         'sw_offset_x'           => 20,
         'sw_offset_y'           => 0,    // sidetab: % offset from 50vh (-35 to +35); floating: px from edge
         'sw_name_format'        => 'english',    // english | native | both | code
