@@ -3,7 +3,7 @@
  * Plugin Name: RobArt Metaphrii
  * Plugin URI:  https://robart-illustration.eu/plugins-wordpress-development/robart-metaphrii/
  * Description: Translation management that actually works. Manage multilingual content with complete control — nothing goes live without your approval.
- * Version:     1.2.0
+ * Version:     1.2.1
  * Author:      robword
  * Author URI:  https://robart-illustration.eu
  * License:     GPL-2.0-or-later
@@ -34,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 // phpcs:disable WordPress.WP.EnqueuedResourceParameters.MissingVersion
 
 // Constants
-define( 'RAMPH_VERSION',      '1.2.0' );
+define( 'RAMPH_VERSION',      '1.2.1' );
 define( 'RAMPH_DB_SCHEMA',    2 );       // bump when core/database.php table definitions change
 define( 'RAMPH_PATH',         plugin_dir_path( __FILE__ ) );
 define( 'RAMPH_URL',          plugin_dir_url( __FILE__ ) );
@@ -62,6 +62,7 @@ require_once RAMPH_PATH . 'includes/frontend/translation-map.php';
 require_once RAMPH_PATH . 'includes/frontend/translator.php';
 require_once RAMPH_PATH . 'includes/frontend/apply-elementor.php';
 require_once RAMPH_PATH . 'includes/frontend/apply-widgets.php';
+require_once RAMPH_PATH . 'includes/frontend/apply-terms.php';
 require_once RAMPH_PATH . 'includes/frontend/apply-media.php';
 require_once RAMPH_PATH . 'includes/frontend/gettext.php';
 require_once RAMPH_PATH . 'includes/frontend/locale.php';

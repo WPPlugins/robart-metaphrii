@@ -177,6 +177,14 @@ function ramph_filter_excerpt( string $excerpt ): string {
     return ramph_translate_post_field( $excerpt, intval( $post_id ), 'post_excerpt' );
 }
 
+// WooCommerce renders a product's short description through its own
+// woocommerce_short_description filter, not the_excerpt — even though the short
+// description is stored in post_excerpt. Without this, a translated product short
+// description never swaps on the front end. Reuse the excerpt swap (same post_excerpt
+// translation rows). Registering the filter is harmless when WooCommerce is inactive:
+// the hook simply never fires.
+add_filter( 'woocommerce_short_description', 'ramph_filter_excerpt', 10 );
+
 /**
  * Tags allowed in a switcher label: the flag <span> wrapped around an escaped name.
  */

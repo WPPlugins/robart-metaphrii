@@ -2584,6 +2584,25 @@ code.ramph-sidebar-config-value {
     vertical-align: middle;
 }
 
+.ramph-tier-badge--soon {
+    background: #888;
+}
+
+.ramph-scope-toggle-label:has(.ramph-scope-toggle-note) {
+    flex-wrap: wrap;
+}
+
+.ramph-scope-toggle:has(.ramph-scope-toggle-note) {
+    align-items: flex-start;
+}
+
+.ramph-scope-toggle-note {
+    flex-basis: 100%;
+    font-size: 11px;
+    color: var(--ramph-text-muted);
+    font-style: italic;
+}
+
 .ramph-scope-na-badge {
     display: inline-block;
     padding: 1px 5px;

@@ -236,7 +236,7 @@ When enabled, the visitor's language choice is saved in a cookie (`ramph_lang`) 
 
 ## Metaphrii Pro
 
-Metaphrii Pro is a separate add-on, sold at [robart-illustration.eu](https://robart-illustration.eu/plugins-wordpress-development/). It adds its own tools to Metaphrii: more switcher styles, JavaScript, plugin, ACF and page-builder scanning, AI auto-translation and Custom CSS.
+Metaphrii Pro is a separate add-on, sold at [robart-illustration.eu](https://robart-illustration.eu/plugins-wordpress-development/). It adds its own tools to Metaphrii: more switcher styles, JavaScript, plugin, ACF and page-builder scanning (Elementor, Beaver Builder and Gutenberg blocks), AI auto-translation and Custom CSS.
 
 After purchase you receive the Pro package and a licence key by email. Install the package as described in the Pro instructions that come with it. Everything in the free plugin keeps working with or without Pro.
 
@@ -253,7 +253,7 @@ A: No. Free features work independently. Removing Pro simply removes the tools i
 A: Yes. Translations are stored in the database and are not affected by plugin updates.
 
 **Q: Can I translate widget content or menus?**  
-A: Yes. The scanner picks up widget text and menu labels, and their translations appear on your site alongside post titles, content, excerpts, image alt text and Gutenberg blocks.
+A: Yes. The scanner picks up widget text, menu labels, and category, tag and product attribute names and descriptions. Their translations appear on your site alongside post titles, content, excerpts, image alt text and Gutenberg blocks.
 
 **Q: Why does my switcher show a bullet point?**  
 A: This is caused by theme CSS bleeding into the switcher. RobArt Metaphrii includes `!important` resets for this, but some themes may override them. Add targeted overrides in **Appearance → Customize → Additional CSS** or your theme's stylesheet.

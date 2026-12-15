@@ -67,20 +67,20 @@ function ramphCreateTables() {
 // ─── Step 3: Source language ──────────────────────────────────────────────
 function ramphSaveSourceLang() {
     var selected = document.querySelector( '#ramph-source-lang-list .ramph-wiz-lang-selected' );
-    if ( ! selected ) { alert( 'Please select a language.' ); return; }
+    if ( ! selected ) { ramphShowStepError( 'ramph-source-lang-error', 'Please select a language.' ); return; }
+    ramphHideStepError( 'ramph-source-lang-error' );
     var code  = selected.dataset.value;
     var btn   = document.getElementById( 'ramph-source-lang-btn' );
-    btn.disabled    = true;
-    btn.textContent = 'Saving\u2026';
+    ramphBtnBusy( btn );
 
     ramphAjax( 'ramph_wizard_save_source_lang', { language_code: code }, function( res ) {
+        ramphBtnReset( btn );
         if ( res.success ) {
             ramphWizState.sourceLang      = code;
             ramphWizState.sourceLangLabel = res.data.label;
+            ramphHideSourceFromTargets( code );
             ramphWizGo( 4 );
         } else {
-            btn.disabled    = false;
-            btn.textContent = 'Confirm Source Language \u2192';
             ramphShowStepError( 'ramph-source-lang-error', res.data || 'Could not save language.' );
         }
     } );
@@ -90,16 +90,15 @@ function ramphSaveSourceLang() {
 function ramphSaveTargetLangs() {
     var codes = ramphWizState.targetLangs;
     if ( ! codes.length ) { ramphShowStepError( 'ramph-target-lang-error', 'Please select at least one language.' ); return; }
+    ramphHideStepError( 'ramph-target-lang-error' );
     var btn = document.getElementById( 'ramph-target-lang-btn' );
-    btn.disabled    = true;
-    btn.textContent = 'Saving\u2026';
+    ramphBtnBusy( btn );
 
     ramphAjax( 'ramph_wizard_save_target_langs', { language_codes: codes }, function( res ) {
+        ramphBtnReset( btn );
         if ( res.success ) {
             ramphWizGo( 5 );
         } else {
-            btn.disabled    = false;
-            btn.textContent = 'Continue \u2192';
             ramphShowStepError( 'ramph-target-lang-error', res.data || 'Could not save languages.' );
         }
     } );
@@ -109,16 +108,13 @@ function ramphSaveTargetLangs() {
 function ramphSaveWrapper() {
     var name = document.getElementById( 'ramph-wrapper-name' ).value.trim() || 'ramph_t';
     var btn  = document.getElementById( 'ramph-wrapper-btn' );
-    btn.disabled    = true;
-    btn.textContent = 'Saving\u2026';
+    ramphBtnBusy( btn );
 
     ramphAjax( 'ramph_wizard_save_wrapper', { wrapper_name: name }, function( res ) {
+        ramphBtnReset( btn );
         if ( res.success ) {
             ramphWizState.wrapper = res.data.wrapper_name;
             ramphWizGo( 6 );
-        } else {
-            btn.disabled    = false;
-            btn.textContent = 'Confirm \u2192';
         }
     } );
 }
@@ -132,17 +128,14 @@ function ramphSaveScope() {
         scope.push( cb.dataset.key );
     } );
     var btn = document.getElementById( 'ramph-scope-btn' );
-    btn.disabled    = true;
-    btn.textContent = 'Saving\u2026';
+    ramphBtnBusy( btn );
 
     ramphWizState.frontendOnly = frontendOnly;
 
     ramphAjax( 'ramph_wizard_save_scope', { frontend_only: frontendOnly ? 'frontend' : 'both', scope: scope }, function( res ) {
+        ramphBtnReset( btn );
         if ( res.success ) {
             ramphWizGo( 7 );
-        } else {
-            btn.disabled    = false;
-            btn.textContent = 'Save Scope \u2192';
         }
     } );
 }
@@ -265,6 +258,35 @@ function ramphAjax( action, data, callback ) {
     .then( callback )
     .catch( function( err ) {
         console.error( 'RobArt Metaphrii AJAX error:', err );
+        // Hand the failure back so the step's button is never left stuck on "Saving…".
+        callback( { success: false, data: 'Could not reach the server. Please try again.' } );
+    } );
+}
+
+// A step button while its save runs, and back to its own label afterwards (success or not),
+// so pressing Back to an earlier step always finds a working button.
+function ramphBtnBusy( btn ) {
+    if ( ! btn.dataset.label ) btn.dataset.label = btn.textContent;
+    btn.disabled    = true;
+    btn.textContent = 'Saving\u2026';
+}
+
+function ramphBtnReset( btn ) {
+    btn.disabled = false;
+    if ( btn.dataset.label ) btn.textContent = btn.dataset.label;
+}
+
+function ramphHideStepError( id ) {
+    var el = document.getElementById( id );
+    if ( el ) { el.textContent = ''; el.classList.add( 'ramph-hidden' ); }
+}
+
+// The source language can't also be a translation language: hide it from step 4's list.
+function ramphHideSourceFromTargets( code ) {
+    document.querySelectorAll( '#ramph-target-lang-list .ramph-wiz-lang-item' ).forEach( function( item ) {
+        var isSource = item.dataset.value === code;
+        item.classList.toggle( 'ramph-hidden', isSource );
+        if ( isSource && item.classList.contains( 'ramph-wiz-lang-selected' ) ) item.click(); // unpick it (rebuilds the pills)
     } );
 }
 

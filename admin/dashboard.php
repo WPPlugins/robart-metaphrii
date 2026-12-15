@@ -324,6 +324,7 @@ function ramph_page_dashboard() {
                                         'post_title'   => 'Post Titles',
                                         'acf_field'    => 'ACF Fields',
                                         'menu_label'   => 'Menu Items',
+                                        'taxonomy_term' => 'Categories, Tags & Attributes',
                                         'woo_product'  => 'WooCommerce',
                                         'widget'       => 'Widgets',
                                     );

@@ -133,6 +133,12 @@ class RAMPH_ScannerService {
             $all_candidates = array_merge( $all_candidates, $r['candidates'] );
         }
 
+        // ── CATEGORIES, TAGS & ATTRIBUTES ─────────────────────────────────────
+        if ( ! empty( $scope['string_terms'] ) ) {
+            $r = $this->scan_terms();
+            $all_candidates = array_merge( $all_candidates, $r['candidates'] );
+        }
+
         // ── LABELS / NOTICES / FORM TEXT (file-based heuristics) ─────────────
         // These re-use PHP/JS file scanning with targeted confidence boosting
         // done at the type_label display level — no separate scan needed.
@@ -479,6 +485,57 @@ class RAMPH_ScannerService {
     }
 
     /**
+     * Taxonomies whose terms visitors see: categories, tags, product categories and tags,
+     * product attributes (sizes, colours…) and any other taxonomy with an admin screen.
+     * Internal ones (menus, post formats, product types…) are left out.
+     */
+    public static function term_taxonomies(): array {
+        $skip = array( 'nav_menu', 'link_category', 'post_format', 'wp_theme', 'wp_template_part_area',
+                       'wp_pattern_category', 'product_type', 'product_visibility', 'product_shipping_class',
+                       'elementor_library_type', 'elementor_library_category', 'elementor_font_type' );
+        $taxonomies = array();
+        foreach ( get_taxonomies( array(), 'objects' ) as $tax ) {
+            if ( in_array( $tax->name, $skip, true ) ) continue;
+            // Product attributes (pa_*) are often not public, but their values show on every product.
+            if ( ! $tax->show_ui && 0 !== strpos( $tax->name, 'pa_' ) ) continue;
+            $taxonomies[] = $tax->name;
+        }
+        return (array) apply_filters( 'ramph_scan_taxonomies', $taxonomies );
+    }
+
+    /**
+     * Scan category, tag and attribute names and their descriptions.
+     * Stored against the term ID (in the post-ID column), field 'name' or 'description'.
+     */
+    private function scan_terms(): array {
+        $candidates = array();
+        $taxonomies = self::term_taxonomies();
+        if ( empty( $taxonomies ) ) return array( 'candidates' => $candidates );
+
+        $terms = get_terms( array( 'taxonomy' => $taxonomies, 'hide_empty' => false ) );
+        if ( is_wp_error( $terms ) ) return array( 'candidates' => $candidates );
+
+        foreach ( $terms as $term ) {
+            $tax   = get_taxonomy( $term->taxonomy );
+            $label = $tax ? $tax->labels->singular_name : $term->taxonomy;
+            foreach ( array( 'name' => $term->name, 'description' => $term->description ) as $field => $text ) {
+                $text = trim( (string) $text );
+                if ( '' === $text || '' === ramph_norm_text( $text ) ) continue;
+                if ( 'name' === $field && 'Uncategorized' === $text && 'category' === $term->taxonomy ) continue;
+                $candidates[] = new RAMPH_StringCandidate( array(
+                    'text'         => $text,
+                    'type'         => 'taxonomy_term',
+                    'post_id'      => (int) $term->term_id,
+                    'field'        => $field,
+                    'context_note' => $label . ( 'description' === $field ? ' description: ' : ': ' ) . $term->name,
+                    'confidence'   => 'name' === $field ? 4 : 3,
+                ) );
+            }
+        }
+        return array( 'candidates' => $candidates );
+    }
+
+    /**
      * Remove duplicate candidates.
      *
      * - gettext: one per domain + context + text, wherever it is used.
@@ -565,6 +622,7 @@ class RAMPH_ScannerService {
             'media_alt'       => 'Media Alt Text',
             'widget_text'     => 'Widgets',
             'menu_label'      => 'Menu Labels',
+            'taxonomy_term'   => 'Categories, Tags & Attributes',
             'acf_field'       => 'Custom Fields (ACF)',
             'woo_product'     => 'WooCommerce',
             'elementor'       => 'Elementor',

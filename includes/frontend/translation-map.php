@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 /** String types held in the map (everything stored against a post or by text, except post bodies). */
 function ramph_map_types(): array {
-    return array( 'post_title', 'post_excerpt', 'menu_label', 'widget_text', 'media_alt', 'acf_field',
+    return array( 'post_title', 'post_excerpt', 'menu_label', 'taxonomy_term', 'widget_text', 'media_alt', 'acf_field',
                   'elementor', 'gutenberg_block', 'wpbakery', 'beaver_builder' );
 }
 

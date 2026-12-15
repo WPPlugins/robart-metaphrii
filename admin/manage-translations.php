@@ -78,7 +78,14 @@ function ramph_page_manage_translations() {
     $where_parts  = array( 's.status != %s' );
     $where_values = array( 'deleted' );
 
-    if ( $type_filter ) {
+    // "in_<post type>" = every string stored against that kind of content (Pages, Products…).
+    $post_bound_types = array( 'post_title', 'post_content', 'post_excerpt', 'media_alt', 'acf_field',
+                               'elementor', 'gutenberg_block', 'beaver_builder', 'wpbakery' );
+    if ( 0 === strpos( $type_filter, 'in_' ) ) {
+        $where_parts[]  = 's.type IN (' . implode( ',', array_fill( 0, count( $post_bound_types ), '%s' ) ) . ")
+                           AND s.origin_post_id IN ( SELECT ID FROM {$wpdb->posts} WHERE post_type = %s )";
+        $where_values   = array_merge( $where_values, $post_bound_types, array( substr( $type_filter, 3 ) ) );
+    } elseif ( $type_filter ) {
         $where_parts[]  = "s.type = %s";
         $where_values[] = $type_filter;
     }
@@ -146,8 +153,31 @@ function ramph_page_manage_translations() {
     // Tab counts (shared with the AJAX handlers so badges update live)
     $tab_counts = ramph_trans_tab_counts();
 
-    // Distinct types for filter
-    $types = $wpdb->get_col( "SELECT DISTINCT type FROM {$strings_table} WHERE status != 'deleted' ORDER BY type ASC" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+    // Type filter: every kind of text Metaphrii collects (empty ones greyed out), then the kinds of
+    // content the text belongs to (Pages, Posts, Products…).
+    $type_counts = array();
+    foreach ( (array) $wpdb->get_results( "SELECT type, COUNT(*) AS n FROM {$strings_table} WHERE status != 'deleted' GROUP BY type" ) as $r ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+        $type_counts[ $r->type ] = (int) $r->n;
+    }
+    $known_types = array( 'gettext', 'theme_php', 'theme_js', 'plugin_php', 'plugin_js', 'post_title', 'post_content',
+                          'post_excerpt', 'media_alt', 'widget_text', 'menu_label', 'taxonomy_term', 'acf_field',
+                          'elementor', 'gutenberg_block', 'beaver_builder' );
+    $pro_types   = array( 'theme_js', 'plugin_php', 'plugin_js', 'acf_field', 'elementor', 'gutenberg_block', 'beaver_builder' );
+    $is_pro      = in_array( ramph_tier(), array( 'pro', 'premium' ), true );
+    $types       = array_values( array_unique( array_merge( $known_types, array_keys( $type_counts ) ) ) );
+
+    $in_bound = implode( ',', array_fill( 0, count( $post_bound_types ), '%s' ) );
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table(); the IN list is placeholders only.
+    // phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- {$in_bound} is a %s placeholder list built above; the sniff cannot see placeholders inside the interpolated string, but $post_bound_types supplies their values to $wpdb->prepare().
+    $content_counts = (array) $wpdb->get_results( $wpdb->prepare(
+        "SELECT p.post_type, COUNT(*) AS n FROM {$strings_table} s
+         INNER JOIN {$wpdb->posts} p ON p.ID = s.origin_post_id
+         WHERE s.status != 'deleted' AND s.type IN ({$in_bound})
+         GROUP BY p.post_type ORDER BY n DESC",
+        $post_bound_types
+    ) );
+    // phpcs:enable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+    // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
     // Confidence icon helper
     function ramph_conf_icon( $conf ) {
@@ -216,16 +246,34 @@ function ramph_page_manage_translations() {
                 <div class="ramph-trans-toolbar">
 
                     <div class="ramph-trans-filters">
-                        <select class="ramph-trans-filter-select" onchange="window.location=this.value">
+                        <select class="ramph-trans-filter-select" data-ramph-nav>
                             <option value="<?php echo esc_url( ramph_trans_url( array( 'ramph_type' => '', 'ramph_page' => 1 ) ) ); ?>">All types</option>
-                            <?php foreach ( $types as $ty ) : ?>
-                                <option value="<?php echo esc_url( ramph_trans_url( array( 'ramph_type' => $ty, 'ramph_page' => 1 ) ) ); ?>" <?php selected( $ty, $type_filter ); ?>>
-                                    <?php echo esc_html( ucfirst( str_replace( '_', ' ', $ty ) ) ); ?>
+                            <optgroup label="Kind of text">
+                            <?php foreach ( $types as $ty ) :
+                                $n     = $type_counts[ $ty ] ?? 0;
+                                $label = RAMPH_ScannerService::type_label( $ty ) . ' (' . number_format_i18n( $n ) . ')';
+                                if ( ! $is_pro && in_array( $ty, $pro_types, true ) ) $label .= ' — Pro';
+                            ?>
+                                <option value="<?php echo esc_url( ramph_trans_url( array( 'ramph_type' => $ty, 'ramph_page' => 1 ) ) ); ?>" <?php selected( $ty, $type_filter ); ?> <?php disabled( 0 === $n && $ty !== $type_filter ); ?>>
+                                    <?php echo esc_html( $label ); ?>
                                 </option>
                             <?php endforeach; ?>
+                            </optgroup>
+                            <?php if ( $content_counts ) : ?>
+                            <optgroup label="Where it's from">
+                            <?php foreach ( $content_counts as $cc ) :
+                                $pto = get_post_type_object( $cc->post_type );
+                                $key = 'in_' . $cc->post_type;
+                            ?>
+                                <option value="<?php echo esc_url( ramph_trans_url( array( 'ramph_type' => $key, 'ramph_page' => 1 ) ) ); ?>" <?php selected( $key, $type_filter ); ?>>
+                                    <?php echo esc_html( ( $pto ? $pto->labels->name : $cc->post_type ) . ' (' . number_format_i18n( (int) $cc->n ) . ')' ); ?>
+                                </option>
+                            <?php endforeach; ?>
+                            </optgroup>
+                            <?php endif; ?>
                         </select>
 
-                        <select class="ramph-trans-filter-select" onchange="window.location=this.value">
+                        <select class="ramph-trans-filter-select" data-ramph-nav>
                             <option value="<?php echo esc_url( ramph_trans_url( array( 'ramph_conf' => '', 'ramph_page' => 1 ) ) ); ?>">All confidence</option>
                             <option value="<?php echo esc_url( ramph_trans_url( array( 'ramph_conf' => 'high',   'ramph_page' => 1 ) ) ); ?>" <?php selected( 'high',   $conf_filter ); ?>>High</option>
                             <option value="<?php echo esc_url( ramph_trans_url( array( 'ramph_conf' => 'medium', 'ramph_page' => 1 ) ) ); ?>" <?php selected( 'medium', $conf_filter ); ?>>Medium</option>
@@ -233,7 +281,7 @@ function ramph_page_manage_translations() {
                         </select>
 
                         <?php if ( $tab === 'untranslated' ) : ?>
-                        <select class="ramph-trans-filter-select" onchange="window.location=this.value">
+                        <select class="ramph-trans-filter-select" data-ramph-nav>
                             <option value="<?php echo esc_url( ramph_trans_url( array( 'ramph_partial' => '',  'ramph_page' => 1 ) ) ); ?>">All incomplete</option>
                             <option value="<?php echo esc_url( ramph_trans_url( array( 'ramph_partial' => '1', 'ramph_page' => 1 ) ) ); ?>" <?php selected( $partial_filter, true ); ?>>Partial only</option>
                         </select>
@@ -327,7 +375,7 @@ function ramph_page_manage_translations() {
                             if ( $row->origin_file ) {
                                 $origin = basename( $row->origin_file ) . ( $row->origin_line ? ':' . $row->origin_line : '' );
                             } elseif ( $row->origin_post_id ) {
-                                $origin = 'Post #' . $row->origin_post_id;
+                                $origin = ( 'taxonomy_term' === $row->type ? 'Term #' : 'Post #' ) . $row->origin_post_id;
                             }
                         ?>
                             <tr class="ramph-trans-row<?php echo esc_attr( $is_deleted ? ' ramph-trans-row--deleted' : '' ); ?>" data-string-id="<?php echo esc_attr( $row->id ); ?>">

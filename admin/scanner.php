@@ -25,7 +25,7 @@ function ramph_page_scanner() {
     $scan_scope  = ramph_get_setting( 'scanner_scope' ) ?? array();
     // Default all free scopes to true if no setting saved yet
     $sc_defaults = array(
-        'theme_php' => true, 'theme_js' => true, 'menus' => true, 'widgets' => true,
+        'theme_php' => true, 'theme_js' => true, 'menus' => true, 'widgets' => true, 'terms' => true,
         'admin_strings' => false, 'post_content' => false, 'custom_post_types' => false,
     );
     foreach ( $sc_defaults as $k => $v ) {
@@ -126,6 +126,10 @@ function ramph_page_scanner() {
                                 <label class="ramph-scope-toggle">
                                     <input type="checkbox" name="scope_string_menus" value="1" <?php checked( ! empty( $scan_scope['menus'] ) ); ?>>
                                     <span class="ramph-scope-toggle-label">Menus</span>
+                                </label>
+                                <label class="ramph-scope-toggle">
+                                    <input type="checkbox" name="scope_string_terms" value="1" <?php checked( ! empty( $scan_scope['terms'] ) ); ?>>
+                                    <span class="ramph-scope-toggle-label">Categories, Tags &amp; Attributes</span>
                                 </label>
                                 <label class="ramph-scope-toggle">
                                     <input type="checkbox" name="scope_string_labels" value="1" <?php checked( ! empty( $scan_scope['theme_php'] ) || ! empty( $scan_scope['theme_js'] ) ); ?>>

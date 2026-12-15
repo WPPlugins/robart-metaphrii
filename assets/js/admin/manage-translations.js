@@ -538,4 +538,9 @@
         btn.addEventListener('click', ramphRecoverHandler.bind(btn));
     });
 
+    // Filter dropdowns: each option's value is the filtered page's address.
+    document.querySelectorAll('select[data-ramph-nav]').forEach(function(sel){
+        sel.addEventListener('change', function(){ if (sel.value) window.location = sel.value; });
+    });
+
 })();

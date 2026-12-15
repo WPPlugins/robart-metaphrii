@@ -487,6 +487,10 @@ function ramph_save_imported_translations( array $rows ): array {
     $updated = 0;
     $skipped = 0;
 
+    // Every string that receives an imported value, so we can recompute its
+    // workflow_status once at the end (keyed by id to de-duplicate).
+    $touched_string_ids = array();
+
     // Build lookup maps
     $strings_by_key  = array();
     $strings_by_text = array();
@@ -567,6 +571,7 @@ function ramph_save_imported_translations( array $rows ): array {
                     array( '%d', '%d' )
                 );
                 $existing_status[ $string_id ][ $lang_id ] = 'draft';
+                $touched_string_ids[ $string_id ] = true;
                 $updated++;
             } else {
                 $wpdb->insert(
@@ -577,8 +582,21 @@ function ramph_save_imported_translations( array $rows ): array {
                 // Keep the map current so a duplicate key later in the SAME import
                 // updates the row just inserted instead of inserting it twice.
                 $existing_status[ $string_id ][ $lang_id ] = 'draft';
+                $touched_string_ids[ $string_id ] = true;
                 $saved++;
             }
+        }
+    }
+
+    // Import writes translations.status='draft' but leaves strings.workflow_status as it
+    // was (usually 'untranslated'). The review panel's tabs key off workflow_status, and
+    // the bulk-approve bar only renders on the Draft / Needs-review tabs — so without this
+    // the imported rows land in the Untranslated tab with no way to bulk-approve them.
+    // Recompute each touched string once (idempotent; never promotes to complete, and a
+    // string left with no filled value recalculates back to 'untranslated').
+    if ( $touched_string_ids && function_exists( 'ramph_recalc_workflow_status' ) ) {
+        foreach ( array_keys( $touched_string_ids ) as $sid ) {
+            ramph_recalc_workflow_status( $sid );
         }
     }
 

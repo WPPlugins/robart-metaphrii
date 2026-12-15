@@ -73,6 +73,22 @@ function ramph_ajax_wizard_save_source_lang() {
     global $wpdb;
     $lang  = $languages[ $code ];
     $table = esc_sql( ramph_table( 'languages' ) );
+
+    // Only one source language: going Back and choosing another must replace the first
+    // choice, not add a second one. A previous choice with no translations is removed;
+    // one that has translations is kept as a (switched-off) translation language.
+    $tr_table = esc_sql( ramph_table( 'translations' ) );
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names from ramph_table().
+    $old = $wpdb->get_results( $wpdb->prepare( "SELECT id FROM {$table} WHERE is_source = 1 AND code <> %s", $code ) );
+    foreach ( (array) $old as $row ) {
+        $used = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$tr_table} WHERE language_id = %d", $row->id ) );
+        if ( $used ) {
+            $wpdb->update( $table, array( 'is_source' => 0, 'is_active' => 0 ), array( 'id' => (int) $row->id ) );
+        } else {
+            $wpdb->delete( $table, array( 'id' => (int) $row->id ) );
+        }
+    }
+    // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
     $wpdb->replace( $table, array(
         'code'        => $code,
         'name'        => $lang['name'],

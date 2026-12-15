@@ -6,7 +6,7 @@ Tags: translation, multilingual, language switcher, i18n, localisation
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Copyright: Copyright © Rob Art | Illustration 2026
@@ -21,7 +21,7 @@ No page builder lock-in. No external translation services required. Works with a
 
 **String Scanner**
 
-The built-in scanner reads your theme's PHP files, your posts, pages and custom post types (titles, content and excerpts), navigation menus, widgets and image text, and extracts the translatable strings. A duplicate check skips text it has already found. Run it at any time to pick up new or updated content; existing translations are preserved.
+The built-in scanner reads your theme's PHP files, your posts, pages and custom post types (titles, content and excerpts), navigation menus, widgets, image text, and categories, tags and product attributes (with their descriptions), and extracts the translatable strings. A duplicate check skips text it has already found. Run it at any time to pick up new or updated content; existing translations are preserved.
 
 **Translation Editor**
 
@@ -46,7 +46,7 @@ The visitor's language choice is saved in a cookie and restored on their next vi
 = Free Features =
 
 * Translate your site into as many languages as you like
-* Scan theme files, posts, pages, custom post types, menus, widgets and image text for translatable strings
+* Scan theme files, posts, pages, custom post types, menus, widgets, image text, and categories, tags and product attributes for translatable strings
 * Manual translation editor with status tracking (Untranslated → Draft → Needs Review → Complete)
 * Dropdown language switcher
 * Search-engine friendly: hreflang links, language-aware canonical URLs, and a sitemap per language in WordPress's built-in sitemap
@@ -60,7 +60,7 @@ The visitor's language choice is saved in a cookie and restored on their next vi
 Metaphrii Pro is a separate add-on that extends the free plugin:
 
 * More switcher styles: Inline, Flags Only, Floating Blob and Tabs (docked to the screen edge); Premium adds Inject (into any element on the page)
-* Scan JavaScript files, other plugins, ACF fields and page-builder content (Elementor, WPBakery, Beaver Builder, block attributes)
+* Scan JavaScript files, other plugins, ACF fields and page-builder content (Elementor, Beaver Builder and Gutenberg blocks)
 * AI auto-translation via DeepL, Google Translate, and OpenAI (provider chain with automatic fallback)
 * AI usage tracking per provider with visual progress bars
 * Custom CSS editor with live preview (CodeMirror)
@@ -113,7 +113,7 @@ Currently query string (`?lang=fr_fr`). Subdirectory routing is planned for a fu
 
 = Can I translate widget content or menus? =
 
-Yes. The scanner picks up widget text and menu labels, and their translations appear on your site alongside post titles, content, excerpts, image alt text and Gutenberg blocks.
+Yes. The scanner picks up widget text, menu labels, and category, tag and product attribute names and descriptions. Their translations appear on your site alongside post titles, content, excerpts, image alt text and Gutenberg blocks.
 
 = Why does my switcher show a bullet point? =
 
@@ -146,6 +146,18 @@ For documentation, guides, and FAQs visit the [Help & Documentation](https://rob
 For bug reports or feature requests, please use the support forum on the plugin page or contact us via the [RobArt Metaphrii plugin page](https://robart-illustration.eu/plugins-wordpress-development/robart-metaphrii/).
 
 == Changelog ==
+
+= 1.2.1 =
+* Added: categories, tags and product attributes (such as sizes and colours), and their descriptions, can now be translated. The scanner has a new "Categories, Tags & Attributes" option (on by default), and the translations appear on your site in category and tag links, archive titles, product attribute values and the tag descriptions shown on product pages. WooCommerce's own cache of product terms is rebuilt for each visitor, so one visitor's language never shows to the next.
+* Added: the type filter on the Translations screen now lists every kind of text Metaphrii collects, with proper names and counts (empty ones greyed out), plus a new "Where it's from" group — Pages, Posts, Products, Media and so on — to see all the text from one kind of content together.
+* Fixed (Pro): Beaver Builder translations now appear on your site. Beaver text was scanned but never shown translated. The Beaver editor always shows and saves the original wording.
+* Fixed (Pro): the Beaver Builder and WPBakery scans kept only the first text of each kind on a page; every text is now saved. The WPBakery scan also reads elements nested inside each other correctly and no longer picks up CSS class names as text. Run the scanner again to collect the texts that were missed.
+* Added (Pro): translated WPBakery text — element settings such as button labels and section titles, and text blocks — is swapped in as each element is drawn. Not yet tested on a live WPBakery install, so WPBakery is not listed as supported yet.
+* Changed (Pro): the Page Builders list on the Scanner screen shows only builders tested with Metaphrii: Elementor, Gutenberg Blocks (tested with core blocks, Spectra, Kadence Blocks and GenerateBlocks) and Beaver Builder, with SiteOrigin marked "Soon". WPBakery and Divi were removed until they can be tested.
+* Changed: category, tag and attribute strings are labelled "Term #" on the Scanner and Translations screens.
+* Fixed: translations brought in through Import Translations now appear on the Draft tab ready to approve. Imported wording was being filed under Untranslated, where the "Select all and approve" bar isn't shown, so a bulk import couldn't be approved without editing each string by hand. Imported strings that have at least one filled translation now move to Draft automatically; empty ones stay Untranslated.
+* Fixed: a WooCommerce product's short description (the summary paragraph beside the product image) now shows translated on the front end once its translation is approved. It was being collected and translated but never swapped in, because WooCommerce renders it through its own path rather than the usual excerpt.
+* Fixed: the setup wizard no longer keeps a second source language if you go Back and choose a different one — the earlier choice is replaced (or kept as a switched-off translation language if it already had translations). Each wizard step's button now shows a "Saving…" state and resets afterwards, so pressing Back never lands on a stuck button.
 
 = 1.2.0 =
 * Added: full per-element translation for Elementor pages. Every widget that holds text is now captured — headings, text editors, buttons, icon boxes, image boxes, icon lists, accordions, tabs, toggles, alerts, testimonials, call-to-action, counters and progress bars — including the title and content of each accordion, tab and list item. Previously only a few widget types were picked up and the rest stayed in the original language.
@@ -234,6 +246,9 @@ For bug reports or feature requests, please use the support forum on the plugin 
 Older versions (0.3.7 and earlier) are listed in changelog.txt in the plugin folder.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+Categories, tags and product attributes can now be translated, and Pro's Beaver Builder translations now show on your site.
 
 = 1.2.0 =
 Elementor pages now translate every text widget, and rich text pages keep their paragraphs, headings and lists in place instead of collapsing into one block.

@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  */
 function ramph_string_key( string $type, string $text, string $file, int $line, int $post_id, string $field, string $domain = '', string $msgctxt = '' ): string {
     $db_types = array( 'post_title', 'post_content', 'post_excerpt', 'media_alt', 'woo_product',
-                       'widget_text', 'menu_label', 'acf_field', 'elementor', 'wpbakery', 'beaver_builder', 'gutenberg_block' );
+                       'widget_text', 'menu_label', 'taxonomy_term', 'acf_field', 'elementor', 'wpbakery', 'beaver_builder', 'gutenberg_block' );
     if ( 'gettext' === $type ) {
         $key_source = 'gettext|' . $domain . '|' . $msgctxt . '|' . $text;
     } elseif ( $post_id && in_array( $type, $db_types, true ) ) {
@@ -57,6 +57,7 @@ function ramph_scan_scope_from_request(): array {
         'string_ui'        => ! empty( $_POST['scope_string_ui'] ),
         'string_widgets'   => ! empty( $_POST['scope_string_widgets'] ),
         'string_menus'     => ! empty( $_POST['scope_string_menus'] ),
+        'string_terms'     => ! empty( $_POST['scope_string_terms'] ),
         'string_labels'    => ! empty( $_POST['scope_string_labels'] ),
         'string_notices'   => ! empty( $_POST['scope_string_notices'] ),
         'string_forms'     => ! empty( $_POST['scope_string_forms'] ),

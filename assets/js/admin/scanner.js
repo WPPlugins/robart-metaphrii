@@ -59,7 +59,7 @@
             'input[name="scope_themes[]"], input[name="scope_plugins[]"], ' +
             'input[name="scope_post_types[]"], input[name="scope_builder[]"], ' +
             'input[name="scope_frontend"], input[name="scope_backend"], input[name="scope_js"], ' +
-            'input[name="scope_string_ui"], input[name="scope_string_widgets"], input[name="scope_string_menus"], ' +
+            'input[name="scope_string_ui"], input[name="scope_string_widgets"], input[name="scope_string_menus"], input[name="scope_string_terms"], ' +
             'input[name="scope_string_labels"], input[name="scope_string_notices"], input[name="scope_string_forms"], ' +
             'input[name="scope_string_media"], input[name="scope_string_acf"]'
         );
@@ -214,7 +214,7 @@
               + '<div class="ramph-cand-meta">'
               + ( exists ? '<span class="ramph-cand-exists-badge">Already imported</span>' : '' )
               + ( c.file ? '<span class="ramph-cand-file">' + ramphEsc( c.file.split('/').slice(-2).join('/') ) + ':' + (c.line||'') + '</span>' : '' )
-              + ( c.post_id ? '<span class="ramph-cand-file">Post #' + c.post_id + ' — ' + ramphEsc(c.field||'') + '</span>' : '' )
+              + ( c.post_id ? '<span class="ramph-cand-file">' + ( 'taxonomy_term' === c.type ? 'Term #' : 'Post #' ) + c.post_id + ' — ' + ramphEsc(c.field||'') + '</span>' : '' )
               + '<span class="ramph-cand-context">' + ramphEsc(c.context_note) + '</span>'
               + ( row.hasHtml ? '<img src="' + cfg.wrapperIcon + '" class="ramph-cand-type-icon" title="HTML string — uses rich editor" alt="">' : '' )
               + '</div>'
