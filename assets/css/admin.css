@@ -2204,6 +2204,16 @@
 }
 
 /* Candidate rows */
+.ramph-cand-show-more-bar {
+    display: flex;
+    justify-content: center;
+    padding: 8px 0 2px;
+}
+
+.ramph-cand-show-more {
+    width: 100%;
+}
+
 .ramph-cand-row {
     display: flex;
     align-items: flex-start;

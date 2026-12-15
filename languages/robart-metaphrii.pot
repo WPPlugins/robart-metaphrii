@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: RobArt Metaphrii 1.0.3\n"
+"Project-Id-Version: RobArt Metaphrii 1.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/robart-metaphrii\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-12T05:13:42+00:00\n"
+"POT-Creation-Date: 2026-12-15T11:48:51+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: robart-metaphrii\n"
@@ -174,9 +174,87 @@ msgid "Advanced Custom Fields content"
 msgstr ""
 
 #: includes/frontend/switcher-output.php:136
+#: pro/switcher-styles.php:163
+#: pro/switcher-styles.php:256
+#: pro/switcher-styles.php:361
 msgid "Select language"
 msgstr ""
 
-#: robart-metaphrii.php:100
+#: pro/licence/licence.php:96
+msgid "Only an administrator can activate a licence."
+msgstr ""
+
+#: pro/licence/licence.php:102
+#: pro/licence/ui.php:24
+msgid "Please enter a licence key."
+msgstr ""
+
+#: pro/licence/licence.php:110
+msgid "Could not reach the licence server. Please check your connection and try again."
+msgstr ""
+
+#: pro/licence/licence.php:115
+msgid "Invalid licence key. Please check and try again."
+msgstr ""
+
+#. translators: %s: licence tier, e.g. Pro.
+#: pro/licence/licence.php:137
+#, php-format
+msgid "%s licence activated."
+msgstr ""
+
+#: pro/licence/licence.php:143
+msgid "Only an administrator can deactivate a licence."
+msgstr ""
+
+#: pro/licence/licence.php:156
+msgid "Licence deactivated."
+msgstr ""
+
+#: pro/licence/ui.php:25
+msgid "Validating licence…"
+msgstr ""
+
+#: pro/licence/ui.php:26
+msgid "Connection error. Please try again."
+msgstr ""
+
+#: pro/licence/ui.php:27
+msgid "Deactivate the licence on this site? Metaphrii goes back to Free and the seat is freed for another site."
+msgstr ""
+
+#. translators: 1: what was scanned, e.g. "Posts and pages", 2: the limit
+#: pro/scanner-service.php:53
+#, php-format
+msgid "%1$s: only the first %2$d were scanned (oldest first)."
+msgstr ""
+
+#. translators: %s: ACF field group title
+#: pro/scanner-service.php:204
+#, php-format
+msgid "ACF group \"%s\""
+msgstr ""
+
+#: pro/scanner-service.php:252
+msgid "Elementor pages"
+msgstr ""
+
+#: pro/scanner-service.php:284
+msgid "WPBakery pages"
+msgstr ""
+
+#: pro/scanner-service.php:343
+msgid "Beaver Builder pages"
+msgstr ""
+
+#: pro/scanner-service.php:398
+msgid "Gutenberg pages"
+msgstr ""
+
+#: pro/switcher-styles.php:345
+msgid "Language selector"
+msgstr ""
+
+#: robart-metaphrii.php:101
 msgid "Settings"
 msgstr ""

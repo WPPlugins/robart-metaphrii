@@ -19,11 +19,24 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 // ── Export ─────────────────────────────────────────────────────────────────
 
+// A CSV exported as a ZIP is split into blocks of this many rows, one CSV file
+// per block (robart-metaphrii-export-<date>-001.csv …). A whole-site export of a
+// large site makes a CSV too big to re-import on a default host (post_max_size /
+// max_input_vars / max_execution_time), so the ZIP path hands back bite-size
+// files the user can edit and feed back one at a time. Tune here if needed.
+if ( ! defined( 'RAMPH_EXPORT_BLOCK_ROWS' ) ) {
+    define( 'RAMPH_EXPORT_BLOCK_ROWS', 500 );
+}
+
 add_action( 'wp_ajax_ramph_export', 'ramph_ajax_export' );
 
 function ramph_ajax_export() {
     check_ajax_referer( 'ramph_converter_nonce', 'nonce' );
     if ( ! current_user_can( 'manage_options' ) ) wp_die( 'Forbidden', 403 );
+
+    // A whole-site export can be large: give the build room on default hosts.
+    if ( function_exists( 'wp_raise_memory_limit' ) ) wp_raise_memory_limit( 'admin' );
+    if ( function_exists( 'set_time_limit' ) ) @set_time_limit( 0 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged -- feature-detected and silenced; a whole-site export can exceed the default max_execution_time, and set_time_limit may be disabled on the host (failure is harmless).
 
     $format  = sanitize_key( wp_unslash( $_POST['format'] ?? '' ) );
     $format  = in_array( $format, array( 'csv', 'pot', 'json' ), true ) ? $format : 'csv';
@@ -79,7 +92,17 @@ function ramph_ajax_export() {
 
     // Build file content
     $ext_map  = array( 'csv' => '.csv', 'pot' => '.pot', 'json' => '.json' );
-    $filename = 'robart-metaphrii-export-' . gmdate( 'Y-m-d' ) . ( $ext_map[ $format ] ?? '.csv' );
+    $date     = gmdate( 'Y-m-d' );
+    $basename = 'robart-metaphrii-export-' . $date;
+    $filename = $basename . ( $ext_map[ $format ] ?? '.csv' );
+
+    // A CSV + ZIP export of many rows is split into ~500-row CSV blocks, each a
+    // complete, independently re-importable file (its own header row). This keeps
+    // every file small enough to re-import on a default host.
+    if ( $format === 'csv' && $package === 'zip' && count( $strings ) > RAMPH_EXPORT_BLOCK_ROWS ) {
+        ramph_export_csv_blocks_zip( $basename, $strings, $langs, $source_lang, $trans );
+        // ramph_export_csv_blocks_zip() streams and exits.
+    }
 
     if ( $format === 'csv' ) {
         $content = ramph_build_csv( $strings, $langs, $source_lang, $trans );
@@ -141,6 +164,37 @@ function ramph_build_csv( array $strings, array $langs, ?array $source_lang, arr
     $content = stream_get_contents( $out );
     fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closes the in-memory stream above.
     return $content;
+}
+
+/**
+ * Stream a ZIP of CSV blocks, one file per RAMPH_EXPORT_BLOCK_ROWS rows.
+ * Each block is a complete CSV (its own header), so any one can be edited and
+ * re-imported on its own. Streams the archive and exits.
+ */
+function ramph_export_csv_blocks_zip( string $basename, array $strings, array $langs, ?array $source_lang, array $trans ): void {
+    if ( ! class_exists( 'ZipArchive' ) ) wp_die( 'ZipArchive not available on this server.', 500 );
+
+    $blocks = array_chunk( $strings, RAMPH_EXPORT_BLOCK_ROWS );
+    $total  = count( $blocks );
+    $pad    = max( 3, strlen( (string) $total ) ); // 001, 002 … (wider if > 999 blocks)
+
+    $zip_tmp = wp_tempnam( 'ramph-export-blocks.zip' );
+    $zip     = new ZipArchive();
+    if ( $zip->open( $zip_tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE ) !== true ) {
+        wp_delete_file( $zip_tmp );
+        wp_die( 'Could not create the export archive.', 500 );
+    }
+
+    foreach ( $blocks as $i => $block ) {
+        $num   = str_pad( (string) ( $i + 1 ), $pad, '0', STR_PAD_LEFT );
+        $name  = $basename . '-' . $num . '.csv';
+        $zip->addFromString( $name, ramph_build_csv( $block, $langs, $source_lang, $trans ) );
+    }
+    $zip->close();
+
+    $out_content = file_get_contents( $zip_tmp ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_get_contents -- own temp file from wp_tempnam(), deleted below.
+    wp_delete_file( $zip_tmp );
+    ramph_stream_download( $basename . '-csv-blocks.zip', $out_content, 'application/zip' );
 }
 
 function ramph_build_json( array $strings, array $langs, ?array $source_lang, array $trans ): string {
@@ -234,6 +288,10 @@ add_action( 'wp_ajax_ramph_import', 'ramph_ajax_import' );
 function ramph_ajax_import() {
     check_ajax_referer( 'ramph_converter_nonce', 'nonce' );
     if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error( array( 'message' => 'Forbidden' ), 403 );
+
+    // A large CSV holds thousands of rows: give the parse+insert room on default hosts.
+    if ( function_exists( 'wp_raise_memory_limit' ) ) wp_raise_memory_limit( 'admin' );
+    if ( function_exists( 'set_time_limit' ) ) @set_time_limit( 0 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged -- feature-detected and silenced; a large CSV import can exceed the default max_execution_time, and set_time_limit may be disabled on the host (failure is harmless).
 
     if ( ! isset( $_FILES['import_file']['error'], $_FILES['import_file']['tmp_name'], $_FILES['import_file']['name'] )
         || UPLOAD_ERR_OK !== (int) $_FILES['import_file']['error'] ) {
@@ -454,6 +512,21 @@ function ramph_save_imported_translations( array $rows ): array {
         $langs_by_code[ strtolower( $l['code'] ) ] = $l['id'];
     }
 
+    // Preload every existing translation's status once, keyed [string_id][language_id].
+    // A big import otherwise ran two SELECTs per translation (thousands of round-trips);
+    // one scan here lets the loop below decide insert / update / skip from memory.
+    $existing_status = array();
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+    $existing_rows = $wpdb->get_results(
+        "SELECT string_id, language_id, status FROM {$t_translations}",
+        ARRAY_A
+    );
+    // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+    foreach ( $existing_rows as $er ) {
+        $existing_status[ $er['string_id'] ][ $er['language_id'] ] = $er['status'];
+    }
+    unset( $existing_rows );
+
     foreach ( $rows as $row ) {
         // Resolve string_id
         $string_id = null;
@@ -479,22 +552,11 @@ function ramph_save_imported_translations( array $rows ): array {
             $lang_id = $langs_by_code[ strtolower( $lang_code ) ] ?? null;
             if ( ! $lang_id ) { $skipped++; continue; }
 
-            // Check existing
-            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
-            $existing = $wpdb->get_var( $wpdb->prepare(
-                "SELECT id FROM {$t_translations} WHERE string_id = %d AND language_id = %d",
-                $string_id, $lang_id
-            ) );
-            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            // Existing translation? Decide from the preloaded status map, not a query.
+            $current_status = $existing_status[ $string_id ][ $lang_id ] ?? null;
 
-            if ( $existing ) {
-                // Never overwrite a complete translation
-                // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
-                $current_status = $wpdb->get_var( $wpdb->prepare(
-                    "SELECT status FROM {$t_translations} WHERE string_id = %d AND language_id = %d",
-                    $string_id, $lang_id
-                ) );
-                // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            if ( $current_status !== null ) {
+                // Never overwrite a complete translation.
                 if ( $current_status === 'complete' ) { $skipped++; continue; }
 
                 $wpdb->update(
@@ -504,6 +566,7 @@ function ramph_save_imported_translations( array $rows ): array {
                     array( '%s', '%s', '%s' ),
                     array( '%d', '%d' )
                 );
+                $existing_status[ $string_id ][ $lang_id ] = 'draft';
                 $updated++;
             } else {
                 $wpdb->insert(
@@ -511,6 +574,9 @@ function ramph_save_imported_translations( array $rows ): array {
                     array( 'string_id' => $string_id, 'language_id' => $lang_id, 'translated_text' => $text, 'status' => 'draft' ),
                     array( '%d', '%d', '%s', '%s' )
                 );
+                // Keep the map current so a duplicate key later in the SAME import
+                // updates the row just inserted instead of inserting it twice.
+                $existing_status[ $string_id ][ $lang_id ] = 'draft';
                 $saved++;
             }
         }

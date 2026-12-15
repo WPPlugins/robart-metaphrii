@@ -24,11 +24,27 @@
     initToggleGroup('ramph-export-format',  function(v) { exportFormat  = v; });
     initToggleGroup('ramph-export-package', function(v) { exportPackage = v; });
 
+    // Wire a click handler to an element only if it exists. A missing element
+    // (e.g. the export button on an empty install with zero strings) must not
+    // throw and abort the whole script — the import panel below still needs its
+    // handlers. Returns the element (or null) so callers can bail if they must.
+    function onClick(id, handler) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('click', handler);
+        return el;
+    }
+
     // ── Export ────────────────────────────────────────────────────────
 
-    document.getElementById('ramph-do-export').addEventListener('click', function() {
+    // The export button only renders when there are strings to export; on a
+    // fresh/empty install it is absent, so guard it.
+    onClick('ramph-do-export', function() {
         var msg = document.getElementById('ramph-export-msg');
-        msg.textContent = 'Preparing download…';
+        // CSV + ZIP on a large site comes back as a ZIP of ~500-row CSV blocks,
+        // each small enough to edit and re-import on its own. Let the user know.
+        msg.textContent = ( exportFormat === 'csv' && exportPackage === 'zip' )
+            ? 'Preparing download… (large CSV exports are split into ~500-row files inside the ZIP)'
+            : 'Preparing download…';
         msg.className   = 'ramph-converter-msg';
 
         // Use a hidden form POST — allows streaming a file download through AJAX
@@ -49,19 +65,20 @@
         form.submit();
         document.body.removeChild(form);
 
-        setTimeout(function() { msg.textContent = ''; }, 3000);
+        setTimeout(function() { msg.textContent = ''; }, 5000);
     });
 
     // ── Tutorial toggle ───────────────────────────────────────────────
 
-    document.getElementById('ramph-tutorial-btn').addEventListener('click', function() {
+    onClick('ramph-tutorial-btn', function() {
         var panel = document.getElementById('ramph-tutorial-panel');
-        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        if (panel) panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
     });
 
     // Text guide toggle
-    document.getElementById('ramph-tutorial-text-btn').addEventListener('click', function() {
+    onClick('ramph-tutorial-text-btn', function() {
         var content = document.getElementById('ramph-tutorial-text-content');
+        if (!content) return;
         var isOpen  = content.style.display !== 'none';
         content.style.display = isOpen ? 'none' : 'block';
         this.classList.toggle('ramph-tutorial-option-btn--active', !isOpen);
@@ -70,7 +87,7 @@
     // Video tutorial: opens on YouTube in a new tab. Nothing is embedded in the admin,
     // so the plugin itself never loads content from another server.
     var VIDEO_URL = 'https://www.youtube.com/watch?v=fBRBsdFr09I';
-    document.getElementById('ramph-tutorial-video-btn').addEventListener('click', function() {
+    onClick('ramph-tutorial-video-btn', function() {
         window.open(VIDEO_URL, '_blank', 'noopener');
     });
     // Copy formula buttons
@@ -104,41 +121,51 @@
             return;
         }
         importFile = file;
-        fileName.textContent = file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
-        fileInfo.style.display = 'block';
-        importBtn.disabled = false;
-        document.getElementById('ramph-import-msg').textContent = '';
-        document.getElementById('ramph-import-result').style.display = 'none';
+        if (fileName) fileName.textContent = file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+        if (fileInfo) fileInfo.style.display = 'block';
+        if (importBtn) importBtn.disabled = false;
+        var im = document.getElementById('ramph-import-msg');
+        if (im) im.textContent = '';
+        var ir = document.getElementById('ramph-import-result');
+        if (ir) ir.style.display = 'none';
     }
 
-    fileInput.addEventListener('change', function() {
-        setImportFile(this.files[0] || null);
-    });
+    // The import panel is always present on the Converter page, but guard each
+    // handler so one missing node can never abort the rest of the wiring.
+    if (fileInput) {
+        fileInput.addEventListener('change', function() {
+            setImportFile(this.files[0] || null);
+        });
+    }
 
-    fileRemove.addEventListener('click', function() {
-        importFile = null;
-        fileInput.value = '';
-        fileInfo.style.display = 'none';
-        importBtn.disabled = true;
-    });
+    if (fileRemove) {
+        fileRemove.addEventListener('click', function() {
+            importFile = null;
+            if (fileInput) fileInput.value = '';
+            if (fileInfo) fileInfo.style.display = 'none';
+            if (importBtn) importBtn.disabled = true;
+        });
+    }
 
     // Drag and drop
-    dropZone.addEventListener('dragover', function(e) {
-        e.preventDefault();
-        dropZone.classList.add('ramph-drop-zone--over');
-    });
-    dropZone.addEventListener('dragleave', function() {
-        dropZone.classList.remove('ramph-drop-zone--over');
-    });
-    dropZone.addEventListener('drop', function(e) {
-        e.preventDefault();
-        dropZone.classList.remove('ramph-drop-zone--over');
-        setImportFile(e.dataTransfer.files[0] || null);
-    });
+    if (dropZone) {
+        dropZone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            dropZone.classList.add('ramph-drop-zone--over');
+        });
+        dropZone.addEventListener('dragleave', function() {
+            dropZone.classList.remove('ramph-drop-zone--over');
+        });
+        dropZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            dropZone.classList.remove('ramph-drop-zone--over');
+            setImportFile(e.dataTransfer.files[0] || null);
+        });
+    }
 
     // ── Import — submit ───────────────────────────────────────────────
 
-    importBtn.addEventListener('click', function() {
+    if (importBtn) importBtn.addEventListener('click', function() {
         if (!importFile) return;
         var msg    = document.getElementById('ramph-import-msg');
         var result = document.getElementById('ramph-import-result');
@@ -169,8 +196,8 @@
                         '</div>';
                     // Reset file selection
                     importFile = null;
-                    fileInput.value = '';
-                    fileInfo.style.display = 'none';
+                    if (fileInput) fileInput.value = '';
+                    if (fileInfo) fileInfo.style.display = 'none';
                 } else {
                     msg.textContent = res.data.message || 'Import failed.';
                     msg.className   = 'ramph-converter-msg ramph-converter-msg--error';

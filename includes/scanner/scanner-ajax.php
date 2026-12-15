@@ -182,70 +182,127 @@ function ramph_ajax_approve_strings(): void {
     global $wpdb;
     $table = esc_sql( ramph_table( 'strings' ) );
 
-    $candidates = isset( $_POST['candidates'] ) ? $_POST['candidates'] : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- array of candidates; every field is unslashed and sanitised in the loop below.
+    // The client sends the candidates as a base64-encoded JSON array in a single
+    // field (payload_b64). Raw HTML in a POST body (common in translatable UI
+    // strings, e.g. <span>…</span>) is blocked with a 403 by site firewalls
+    // (ModSecurity/Comodo, Cloudflare, Wordfence) BEFORE WordPress runs; base64
+    // hides the tags so the request gets through. We decode here, then sanitise
+    // every field below exactly as before — base64 is transport only, not trust.
+    //
+    // $from_json marks that the candidates came from base64 JSON and so are already
+    // clean (NOT slash-escaped by WordPress): they must not be run through
+    // wp_unslash() in the loop below, which would strip real backslashes from content.
+    $candidates = array();
+    $from_json  = false;
+
+    // sanitize_text_field() is a safe inline sanitiser for a base64 token (base64 has
+    // no tags/newlines for it to strip); the strict regex then rejects anything that
+    // is not well-formed base64 before it is ever decoded.
+    $raw_b64 = isset( $_POST['payload_b64'] ) ? sanitize_text_field( wp_unslash( $_POST['payload_b64'] ) ) : '';
+    if ( $raw_b64 !== '' ) {
+        $from_json = true;
+        if ( ! preg_match( '#^[A-Za-z0-9+/]*={0,2}$#', $raw_b64 ) ) {
+            wp_send_json_error( array( 'message' => 'Malformed import payload.' ) );
+        }
+        $json = base64_decode( $raw_b64, true );
+        if ( false === $json ) {
+            wp_send_json_error( array( 'message' => 'Could not decode import payload.' ) );
+        }
+        $decoded = json_decode( $json, true );
+        if ( ! is_array( $decoded ) ) {
+            wp_send_json_error( array( 'message' => 'Invalid import payload.' ) );
+        }
+        $candidates = $decoded;
+    }
+
     if ( ! is_array( $candidates ) || empty( $candidates ) ) {
         wp_send_json_error( array( 'message' => 'No candidates supplied.' ) );
     }
 
     $saved   = 0;
     $skipped = 0;
+    $failed  = 0;
 
+    // Unslash only the legacy $_POST form; base64/JSON values are already clean
+    // (running wp_unslash on them would wrongly strip real backslashes from content).
+    $us = $from_json
+        ? static function( $v ) { return is_string( $v ) ? $v : (string) $v; }
+        : static function( $v ) { return wp_unslash( $v ); };
+
+    // Each candidate is saved independently and in its own try/catch: a single
+    // malformed row (odd characters, an unexpected type, a transient DB hiccup)
+    // is skipped and counted, NEVER failing the whole batch. The import can always
+    // make forward progress, so a large import never stalls on one bad string.
     foreach ( $candidates as $raw ) {
-        $text       = wp_kses_post( wp_unslash( $raw['text'] ?? '' ) );
-        $type       = sanitize_key(                       $raw['type']          ?? 'ui_string' );
-        $file       = sanitize_text_field(  wp_unslash( $raw['file']            ?? '' ) );
-        $line       = intval(                             $raw['line']           ?? 0 );
-        $post_id    = intval(                             $raw['post_id']        ?? 0 );
-        $field      = sanitize_text_field(  wp_unslash( $raw['field']           ?? '' ) );
-        $json_path  = sanitize_text_field(  wp_unslash( $raw['json_path']       ?? '' ) );
-        $confidence = intval(                             $raw['confidence']     ?? 50 );
-        $context    = sanitize_text_field(  wp_unslash( $raw['context_note']    ?? '' ) );
-        $domain     = sanitize_text_field(  wp_unslash( $raw['domain']          ?? '' ) );
-        $msgctxt    = sanitize_text_field(  wp_unslash( $raw['msgctxt']         ?? '' ) );
+        try {
+            if ( ! is_array( $raw ) ) { $skipped++; continue; }
 
-        if ( $text === '' ) { $skipped++; continue; }
+            $text       = wp_kses_post(         $us( $raw['text']         ?? '' ) );
+            $type       = sanitize_key(              $raw['type']         ?? 'ui_string' );
+            $file       = sanitize_text_field(  $us( $raw['file']         ?? '' ) );
+            $line       = intval(                    $raw['line']         ?? 0 );
+            $post_id    = intval(                    $raw['post_id']      ?? 0 );
+            $field      = sanitize_text_field(  $us( $raw['field']        ?? '' ) );
+            $json_path  = sanitize_text_field(  $us( $raw['json_path']    ?? '' ) );
+            $confidence = intval(                    $raw['confidence']   ?? 50 );
+            $context    = sanitize_text_field(  $us( $raw['context_note'] ?? '' ) );
+            $domain     = sanitize_text_field(  $us( $raw['domain']       ?? '' ) );
+            $msgctxt    = sanitize_text_field(  $us( $raw['msgctxt']      ?? '' ) );
 
-        // Build a stable string key
-        // DB-sourced (post fields): keyed by type + post_id + field — text may change
-        // File-sourced: keyed by type + text + file + line
-        $string_key = ramph_string_key( $type, $text, $file, $line, $post_id, $field, $domain, $msgctxt );
+            if ( $text === '' ) { $skipped++; continue; }
 
-        // Skip if already exists
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
-        $exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE string_key = %s", $string_key ) );
-        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            // Build a stable string key
+            // DB-sourced (post fields): keyed by type + post_id + field — text may change
+            // File-sourced: keyed by type + text + file + line
+            $string_key = ramph_string_key( $type, $text, $file, $line, $post_id, $field, $domain, $msgctxt );
 
-        if ( $exists ) { $skipped++; continue; }
+            // Skip if already exists
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+            $exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE string_key = %s", $string_key ) );
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
-        $wpdb->insert( $table, array(
-            'string_key'       => $string_key,
-            'source_text'      => $text,
-            'type'             => $type,
-            'context'          => $context,
-            'origin_file'      => $file,
-            'origin_line'      => $line ?: null,
-            'origin_post_id'   => $post_id ?: null,
-            'origin_field'     => $field ?: null,
-            'origin_json_path' => $json_path ?: null,
-            'text_domain'      => 'gettext' === $type ? $domain : null,
-            'msgctxt'          => 'gettext' === $type ? $msgctxt : null,
-            'confidence'       => $confidence,
-            'status'           => 'active',
-            'created_at'       => current_time( 'mysql', true ),
-            'updated_at'       => current_time( 'mysql', true ),
-        ) );
+            if ( $exists ) { $skipped++; continue; }
 
-        if ( ! $wpdb->last_error ) $saved++;
-        else $skipped++;
+            // $wpdb->insert() uses prepared placeholders internally, so any characters
+            // in the values (quotes, %, $var text, emoji) are bound safely.
+            $ok = $wpdb->insert( $table, array(
+                'string_key'       => $string_key,
+                'source_text'      => $text,
+                'type'             => $type,
+                'context'          => $context,
+                'origin_file'      => $file,
+                'origin_line'      => $line ?: null,
+                'origin_post_id'   => $post_id ?: null,
+                'origin_field'     => $field ?: null,
+                'origin_json_path' => $json_path ?: null,
+                'text_domain'      => 'gettext' === $type ? $domain : null,
+                'msgctxt'          => 'gettext' === $type ? $msgctxt : null,
+                'confidence'       => $confidence,
+                'status'           => 'active',
+                'created_at'       => current_time( 'mysql', true ),
+                'updated_at'       => current_time( 'mysql', true ),
+            ) );
+
+            if ( false === $ok ) { $failed++; continue; } // DB refused this row — skip it, keep going.
+            $saved++;
+        } catch ( \Throwable $e ) {
+            // Never let one row abort the batch.
+            $failed++;
+            continue;
+        }
     }
 
     update_option( 'ramph_last_scan_action', 'approved' );
 
+    $message = $saved . ' string' . ( $saved === 1 ? '' : 's' ) . ' added to Translations.';
+    if ( $skipped ) $message .= ' ' . $skipped . ' skipped (already exist or empty).';
+    if ( $failed )  $message .= ' ' . $failed . ' could not be saved and were left out.';
+
     wp_send_json_success( array(
         'saved'   => $saved,
         'skipped' => $skipped,
-        'message' => $saved . ' string' . ( $saved === 1 ? '' : 's' ) . ' added to Translations.'
-            . ( $skipped ? ' ' . $skipped . ' skipped (already exist or empty).' : '' ),
+        'failed'  => $failed,
+        'message' => $message,
     ) );
 }
 

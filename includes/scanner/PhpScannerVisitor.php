@@ -248,7 +248,50 @@ class RAMPH_PhpScannerVisitor {
         // Only markup and printf placeholders, e.g. '<a href="%s">%s</a>' — never translatable
         if ( ! self::has_words( $text ) )                               $score -= 5;
 
+        // ── CODE / CSS / JS / HEADER heuristics ───────────────────────────────
+        // These catch code the scanner must never offer as copy, regardless of which
+        // function wrapped it — e.g. Twig/Elementor internals, inline CSS/JS, HTTP
+        // headers. A strong penalty (-8) drops them below the add() threshold (score
+        // <= 0 is discarded entirely), so they never appear as a ticked candidate.
+        if ( self::looks_like_code( $text ) )                           $score -= 8;
+
         return $score;
+    }
+
+    /**
+     * True when a string reads as CODE, CSS, JS or an HTTP header rather than
+     * user-facing copy. Deliberately conservative: it targets shapes that prose
+     * does not have, so real sentences (even ones with the odd symbol) are kept.
+     */
+    public static function looks_like_code( string $text ): bool {
+        $t = trim( $text );
+        if ( $t === '' ) return false;
+
+        // PHP variable interpolation: $var, $this->x, ${...}, $%1$s positional specifier.
+        if ( preg_match( '/\$[A-Za-z_{]/', $t ) )           return true;
+        if ( preg_match( '/%\d+\$[bcdeEfFgGosuxX]/', $t ) ) return true; // %1$s style
+
+        // Code operators / syntax that prose doesn't use: ->  =>  &&  ||  ::  ();
+        if ( preg_match( '/(->|=>|&&|\|\||::|\(\s*\)|\)\s*;|\{\s*\$)/', $t ) ) return true;
+
+        // A statement that ends in a semicolon and carries a bracket/paren/assignment.
+        if ( preg_match( '/;\s*$/', $t ) && preg_match( '/[(){}\[\]=]/', $t ) ) return true;
+
+        // JavaScript give-aways.
+        if ( preg_match( '/\b(function|return|typeof|document|window|console|var|const|let)\b\s*[\(.]/', $t ) ) return true;
+        if ( preg_match( '/\b(document|window)\./', $t ) ) return true;
+
+        // CSS: a selector/at-rule that opens a declaration block { ... }.
+        if ( preg_match( '/[.#@][A-Za-z_][^\n{]*\{[^}]*\}/', $t ) )              return true;
+        if ( preg_match( '/^\s*@(media|supports|keyframes|font-face|import)\b/i', $t ) ) return true;
+        // A CSS declaration: "property: value;" with a CSS-ish property name.
+        if ( preg_match( '/^[a-z-]+\s*:\s*[^;]+;\s*$/i', $t ) && preg_match( '/[;{}]/', $t ) ) return true;
+
+        // HTTP header shape: "Header-Name: value", the name being Token-Token with no
+        // spaces (prose never has a hyphenated capitalised token immediately before a colon).
+        if ( preg_match( '/^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)+\s*:\s/', $t ) ) return true;
+
+        return false;
     }
 
     private function add( string $text, string $type, int $line, int $score, string $note ): void {

@@ -47,6 +47,19 @@ class RAMPH_PhpScanner {
         'class_exists', 'function_exists', 'method_exists',
         'get_option', 'update_option', 'delete_option',
         'get_post_meta', 'update_post_meta', 'delete_post_meta',
+        // printf family: a bare format string is CODE (a genuinely translatable
+        // format is wrapped in __()/esc_html__() and collected on the gettext path,
+        // not as a bare sprintf arg). Skipping these drops Twig/Elementor internals
+        // like "sprintf() arg 1" that are really PHP expressions with $vars and %1$s.
+        'sprintf', 'printf', 'vsprintf', 'vprintf', 'sscanf', 'fprintf',
+        // Inline CSS / JS blobs — the arg is a stylesheet or a script, never copy.
+        'wp_add_inline_style', 'wp_add_inline_script',
+        // Raw HTTP headers — "X-Content-Type-Options: nosniff" etc.
+        'header',
+        // Template / code plumbing whose string args are identifiers or code.
+        'loadtemplate', 'do_action', 'apply_filters', 'wp_json_encode', 'json_encode',
+        'preg_match', 'preg_replace', 'preg_match_all', 'str_starts_with', 'str_contains',
+        'str_ends_with', 'wp_remote_get', 'wp_remote_post',
     );
 
     /** @var string[] Known WP output functions — string args are likely translatable */

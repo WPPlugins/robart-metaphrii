@@ -6,7 +6,7 @@ Tags: translation, multilingual, language switcher, i18n, localisation
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Copyright: Copyright © Rob Art | Illustration 2026
@@ -147,6 +147,40 @@ For bug reports or feature requests, please use the support forum on the plugin 
 
 == Changelog ==
 
+= 1.2.0 =
+* Added: full per-element translation for Elementor pages. Every widget that holds text is now captured — headings, text editors, buttons, icon boxes, image boxes, icon lists, accordions, tabs, toggles, alerts, testimonials, call-to-action, counters and progress bars — including the title and content of each accordion, tab and list item. Previously only a few widget types were picked up and the rest stayed in the original language.
+* Fixed: a rich text block on an Elementor page (for example a privacy policy or terms page) kept its structure when translated. Its paragraphs, headings and bullet or numbered lists are now translated each in place, so the translated page keeps the same layout instead of collapsing into one run of text. Bold, italics and links inside the text are preserved.
+
+= 1.1.9 =
+* Fixed: on a site with no scanned strings yet (a fresh install, or after clearing the data), the Import Translations panel on the Converter screen stopped working — the drop zone, browse link and Import File button did nothing. The script that wires up the import controls stopped early when the export button was absent (it only appears once there are strings to export). Importing into an empty site is a normal first step, and it now works reliably.
+
+= 1.1.8 =
+* Fixed: a page built with Elementor could show an image (or other non-text block) twice in a translated language. When the stored page content kept an image next to a heading, translating that heading re-inserted the image, so the translated page had a duplicate. Translation now only replaces the words of a heading, paragraph or label and never adds, removes or moves an image, divider or other block — the translated page keeps exactly the same layout as the original.
+
+= 1.1.7 =
+* Fixed: completed translations now show on the front end of pages built with Elementor. Elementor draws its widgets straight from its own stored layout, which skipped the plugin's translation step, so an approved translation of an Elementor page still appeared in the original language. The plugin now translates Elementor's rendered output too — headings, paragraphs and labels switch to the approved translation while keeping their original styling and layout.
+
+= 1.1.6 =
+* Fixed: importing scanned strings now works on sites behind a web application firewall (such as ModSecurity, Comodo, Cloudflare or Wordfence). Strings that contain HTML — like a <span> or an &ndash; — were being blocked by the firewall before they reached WordPress, so the import failed instantly with no explanation. The scanner now sends the data in an encoded form that firewalls pass through, so these imports succeed.
+
+= 1.1.5 =
+* Fixed: the scanner no longer offers code as translatable text. Format strings (sprintf/printf), inline CSS and JavaScript, and HTTP headers were being listed as candidates on sites with page builders such as Elementor; these are code, not wording, and are now filtered out so you only see real on-screen text.
+* Fixed: importing scanned strings can no longer be stopped by a single problem string. Each string is now saved on its own, so one that can't be saved is skipped and reported rather than failing the whole batch — the import always finishes.
+
+= 1.1.4 =
+* Fixed: importing a very large set of scanned strings is more reliable on servers with a low input limit. Each batch is now smaller, leaving a wide safety margin so a batch can't be cut short, and if a batch ever does fail the import now resumes from where it stopped instead of repeating work already saved.
+
+= 1.1.3 =
+* Fixed: on the Scanner results, approving a single group's selected strings no longer sends you away to the Translations page. It now imports just that group, confirms it on the button, and keeps you on the results so your ticks in the other groups are preserved — only "Import All" takes you to Translations at the end.
+
+= 1.1.2 =
+* Changed: exporting your strings as a CSV inside a ZIP now splits a large site into separate CSV files of about 500 rows each, so every file stays small enough to open in a spreadsheet and send back in again without hitting your server's upload limits. Smaller sites still export as a single file.
+* Fixed: importing a large translation file no longer times out or stops part-way. The import now gives itself room to finish and looks up existing translations in one pass instead of querying the database for every row, so even a big file imports cleanly.
+
+= 1.1.1 =
+* Fixed: the Scanner results no longer freeze the browser on a large site. On a site with tens of thousands of found strings the results list tried to draw every row at once and the page hung; it now draws the rows a page at a time, with a "Show more" button, so the results open instantly however many were found. Select All, the counts, and Approve/Import still act on every string, shown or not.
+* Fixed: importing a large set of scanned strings to Translations now completes in full. Big imports were being silently cut short by a server input limit, so only the first couple of hundred strings were saved; the import is now sent in small batches and shows its progress, so every selected string is imported no matter how many there are.
+
 = 1.1.0 =
 * New: the Floating Blob switcher now has a pop-out direction choice on the Alignment tab — let the language menu open upwards, downwards, or automatically based on which corner the blob sits in.
 * Changed: the design preview reflects the pop-out direction as you change it.
@@ -200,6 +234,9 @@ For bug reports or feature requests, please use the support forum on the plugin 
 Older versions (0.3.7 and earlier) are listed in changelog.txt in the plugin folder.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Elementor pages now translate every text widget, and rich text pages keep their paragraphs, headings and lists in place instead of collapsing into one block.
 
 = 1.1.0 =
 The Floating Blob switcher can now open its language menu upwards, downwards, or automatically — set it on the Alignment tab.
