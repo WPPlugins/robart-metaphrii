@@ -113,6 +113,9 @@
         .then( function( resp ) {
             if ( ! resp.success ) throw new Error( ( resp.data && resp.data.message ) || 'Unknown error.' );
             var data = resp.data;
+            // Carry the frontend-only skip count (how many backend strings were filtered out).
+            data.skipped_total = parseInt( resp.data.skipped_total, 10 ) || 0;
+            data.skipped_files = parseInt( resp.data.skipped_files, 10 ) || 0;
             var chain = Promise.resolve( data );
             if ( doPosts ) chain = chain.then( function( d ) { return readArea( d, 'posts', 'posts and pages' ); } );
             if ( doMedia ) chain = chain.then( function( d ) { return readArea( d, 'media', 'media items' ); } );
@@ -130,7 +133,8 @@
             btn.textContent = 'Run Scanner';
 
             summary.textContent = data.total + ' candidate' + ( data.total === 1 ? '' : 's' ) + ' found across ' + data.files_scanned + ' file' + ( data.files_scanned === 1 ? '' : 's' ) + '.'
-                + ( data.duplicates ? ' ' + data.duplicates + ' duplicate' + ( data.duplicates === 1 ? '' : 's' ) + ' skipped.' : '' );
+                + ( data.duplicates ? ' ' + data.duplicates + ' duplicate' + ( data.duplicates === 1 ? '' : 's' ) + ' skipped.' : '' )
+                + ( data.skipped_total ? ' ' + data.skipped_total + ' backend string' + ( data.skipped_total === 1 ? '' : 's' ) + ' filtered out (frontend-only).' : '' );
 
             ramphShowScanLimits( summary, data.limits || [] );
 
@@ -139,6 +143,10 @@
 
             // Hide progress bar after a moment
             setTimeout( function() { wrap.style.display = 'none'; }, 1500 );
+
+            // NOTE: the paint-scan cross-check does NOT run here. At this point the candidates are
+            // only on screen — nothing is in the Translations DB yet — so there would be nothing to
+            // cross-check. It runs AFTER the strings are imported (see the import handler below).
         })
         .catch( function( err ) {
             var msg = err && err.message && err.message !== 'Failed to fetch' ? err.message : '';
@@ -621,7 +629,26 @@
                 + ( skipped ? ' ' + skipped + ' skipped (already exist or empty).' : '' );
 
             if ( opts.redirect ) {
-                // Global Import All: everything selected is done — go to Translations.
+                // Global Import All: everything selected is now in the Translations DB.
+                // Pro: if the "Paint-scan cross-check" toggle is on, THIS is the moment to run it —
+                // the strings exist to be matched. Render every page, mark what paints, then go to
+                // Translations (where Clean up opens pre-ticked by the paint result).
+                var paintToggle = document.getElementById( 'ramph-toggle-paint' );
+                if ( paintToggle && paintToggle.checked && typeof window.ramphRunPaintScan === 'function' ) {
+                    btnEl.textContent = '✓ ' + msg + ' Running paint scan…';
+                    btnEl.style.background = '#27ae60';
+                    window.ramphRunPaintScan().then( function ( r ) {
+                        var note = r ? ( ' Paint scan: ' + r.seen + ' of ' + r.active + ' strings seen on a page.' ) : '';
+                        btnEl.textContent = '✓ ' + msg + note + ' Redirecting…';
+                        setTimeout( function () { window.location.href = cfg.translationsUrl; }, 1400 );
+                    }, function () {
+                        btnEl.textContent = '✓ ' + msg + ' (paint scan could not finish) Redirecting…';
+                        setTimeout( function () { window.location.href = cfg.translationsUrl; }, 1400 );
+                    } );
+                    return;
+                }
+
+                // No paint cross-check: go straight to Translations.
                 btnEl.textContent = '✓ ' + msg + ' Redirecting…';
                 btnEl.style.background = '#27ae60';
                 setTimeout( function() {

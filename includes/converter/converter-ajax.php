@@ -42,6 +42,12 @@ function ramph_ajax_export() {
     $format  = in_array( $format, array( 'csv', 'pot', 'json' ), true ) ? $format : 'csv';
     $package = sanitize_key( wp_unslash( $_POST['package'] ?? '' ) );
     $package = in_array( $package, array( 'raw', 'zip', 'gzip' ), true ) ? $package : 'raw';
+    // Export scope. Only meaningful after a paint run; otherwise everything is exported regardless.
+    //   job   → confirmed-render set (paint_bucket = 1), the real translation job (default)
+    //   maybe → the uncertain set too (buckets 1 + 2)
+    //   all   → every active string
+    $scope   = sanitize_key( wp_unslash( $_POST['scope'] ?? 'all' ) );
+    $scope   = in_array( $scope, array( 'job', 'maybe', 'all' ), true ) ? $scope : 'all';
 
     global $wpdb;
     $t_languages = esc_sql( ramph_table( 'languages' ) );
@@ -65,15 +71,31 @@ function ramph_ajax_export() {
     );
     // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
-    // Fetch all active strings
-    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
-    $strings = $wpdb->get_results(
-        "SELECT id, string_key, source_text, type, context, origin_file, origin_line
-         FROM {$t_strings}
-         WHERE status = 'active'
-         ORDER BY id ASC",
-        ARRAY_A
-    );
+    // Fetch the active strings in the chosen scope. The scope clause only bites after a paint run
+    // (otherwise every string is bucket 0, so 'job'/'maybe' would export nothing — guard against
+    // that by applying the clause only when a paint run exists).
+    // Pick the export scope. After a paint run 'job' is the confirmed-render bucket and 'maybe' adds
+    // the uncertain one; otherwise everything active is exported. Each branch is a complete fixed
+    // query literal — the paint-bucket numbers are hard-coded, nothing variable touches the SQL — and
+    // the table name comes from ramph_table().
+    $paint_ran = function_exists( 'ramph_paint_has_run' ) && ramph_paint_has_run();
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table(); each query below is a fixed literal, no user input.
+    if ( $paint_ran && 'job' === $scope ) {
+        $strings = $wpdb->get_results(
+            "SELECT id, string_key, source_text, type, context, origin_file, origin_line FROM {$t_strings} WHERE status = 'active' AND paint_bucket = 1 ORDER BY id ASC",
+            ARRAY_A
+        );
+    } elseif ( $paint_ran && 'maybe' === $scope ) {
+        $strings = $wpdb->get_results(
+            "SELECT id, string_key, source_text, type, context, origin_file, origin_line FROM {$t_strings} WHERE status = 'active' AND paint_bucket IN (1, 2) ORDER BY id ASC",
+            ARRAY_A
+        );
+    } else {
+        $strings = $wpdb->get_results(
+            "SELECT id, string_key, source_text, type, context, origin_file, origin_line FROM {$t_strings} WHERE status = 'active' ORDER BY id ASC",
+            ARRAY_A
+        );
+    }
     // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
     if ( empty( $strings ) ) wp_die( 'No strings to export.', 400 );
 

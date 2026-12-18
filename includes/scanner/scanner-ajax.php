@@ -137,6 +137,8 @@ function ramph_ajax_run_scan(): void {
         'errors'        => $result['errors'],
         'duplicates'    => (int) ( $result['duplicates'] ?? 0 ),
         'limits'        => array_values( (array) ( $result['limits'] ?? array() ) ),
+        'skipped_total' => (int) ( $result['skipped_total'] ?? 0 ),
+        'skipped_files' => (int) ( $result['skipped_files'] ?? 0 ),
     ) );
 }
 

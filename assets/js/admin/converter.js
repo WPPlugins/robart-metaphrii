@@ -3,6 +3,7 @@
     var ajaxUrl  = ramphConverter.ajaxUrl;
     var exportFormat  = 'csv';
     var exportPackage = 'raw';
+    var exportScope   = 'job';   // 'job' (confirmed render) | 'maybe' | 'all'; only varies after a paint run
     var importFile    = null;
 
     // ── Toggle button groups ──────────────────────────────────────────
@@ -23,6 +24,22 @@
 
     initToggleGroup('ramph-export-format',  function(v) { exportFormat  = v; });
     initToggleGroup('ramph-export-package', function(v) { exportPackage = v; });
+
+    // Scope group (present only after a paint run). Updates the "N strings ready to export" number
+    // from the chosen button's data-count so the figure always matches what will actually download.
+    (function() {
+        var scopeWrap = document.getElementById('ramph-export-scope');
+        var countEl   = document.getElementById('ramph-export-count');
+        if (!scopeWrap) return;
+        scopeWrap.querySelectorAll('.ramph-conv-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                exportScope = btn.dataset.val;
+                if (countEl && btn.dataset.count != null) {
+                    countEl.textContent = Number(btn.dataset.count).toLocaleString();
+                }
+            });
+        });
+    })();
 
     // Wire a click handler to an element only if it exists. A missing element
     // (e.g. the export button on an empty install with zero strings) must not
@@ -61,6 +78,7 @@
         addField('nonce',   nonce);
         addField('format',  exportFormat);
         addField('package', exportPackage);
+        addField('scope',   exportScope);
         document.body.appendChild(form);
         form.submit();
         document.body.removeChild(form);

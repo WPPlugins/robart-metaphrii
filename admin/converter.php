@@ -22,7 +22,7 @@ add_action( 'admin_enqueue_scripts', 'ramph_converter_enqueue_assets', 20 );
 function ramph_converter_enqueue_assets( $hook ) {
     if ( ! is_string( $hook ) || ! str_ends_with( $hook, '_page_robart-metaphrii-converter' ) ) return;
 
-    wp_enqueue_script( 'ramph-converter', RAMPH_URL . 'assets/js/admin/converter.js', array(), RAMPH_VERSION, true );
+    wp_enqueue_script( 'ramph-converter', RAMPH_URL . 'assets/js/admin/converter.js', array(), function_exists( 'ramph_asset_ver' ) ? ramph_asset_ver( 'assets/js/admin/converter.js' ) : RAMPH_VERSION, true );
     wp_add_inline_script( 'ramph-converter', 'var ramphConverter = ' . wp_json_encode( array(
         'nonce'           => wp_create_nonce( 'ramph_converter_nonce' ),
         'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
@@ -36,10 +36,14 @@ function ramph_page_converter() {
     $strings_table   = esc_sql( ramph_table( 'strings' ) );
     $languages_table = esc_sql( ramph_table( 'languages' ) );
 
-    // String count for export info
-    $string_count = (int) $wpdb->get_var(
-        "SELECT COUNT(*) FROM {$strings_table} WHERE status = 'active'" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
-    );
+    // String counts for export info. After a paint scan we offer a scope so you aren't forced to
+    // export all 8k strings when the real job is the confirmed-render set.
+    $paint_ran    = function_exists( 'ramph_paint_has_run' ) && ramph_paint_has_run();
+    $count_all    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$strings_table} WHERE status = 'active'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+    $count_job    = $paint_ran ? (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$strings_table} WHERE status = 'active' AND paint_bucket = 1" ) : $count_all; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+    $count_maybe  = $paint_ran ? (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$strings_table} WHERE status = 'active' AND paint_bucket = 2" ) : 0; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+    // Default export scope: the real job after a paint run, else everything.
+    $string_count = $count_job;
     $lang_count = (int) $wpdb->get_var(
         "SELECT COUNT(*) FROM {$languages_table} WHERE is_active = 1 AND is_source = 0" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
     );
@@ -70,11 +74,11 @@ function ramph_page_converter() {
                     <div class="ramph-dash-card-body">
 
                         <p class="ramph-dash-muted" style="margin-bottom:16px;">
-                            Download all your strings and any existing translations.
+                            Download your strings and any existing translations.
                             Translate externally — Google Sheets, DeepL, a professional translator —
                             then import the file back in.
                             <?php if ( $string_count > 0 ) : ?>
-                            <strong><?php echo number_format( $string_count ); ?> strings</strong> ready to export
+                            <strong><span id="ramph-export-count"><?php echo number_format( $string_count ); ?></span> strings</strong> ready to export
                             across <strong><?php echo esc_html( (int) $lang_count ); ?> target language<?php echo esc_html( $lang_count !== 1 ? 's' : '' ); ?></strong>.
                             <?php endif; ?>
                         </p>
@@ -86,6 +90,26 @@ function ramph_page_converter() {
                         <?php else : ?>
 
                         <div class="ramph-converter-options">
+
+                            <?php if ( $paint_ran ) : ?>
+                            <div class="ramph-converter-group">
+                                <div class="ramph-converter-group-label">Scope</div>
+                                <div class="ramph-converter-btns" id="ramph-export-scope">
+                                    <button type="button" class="ramph-conv-btn ramph-conv-btn--active" data-val="job" data-count="<?php echo esc_attr( $count_job ); ?>">
+                                        <span class="ramph-conv-btn-title">To translate</span>
+                                        <span class="ramph-conv-btn-hint"><?php echo esc_html( number_format( $count_job ) ); ?> confirmed on a page</span>
+                                    </button>
+                                    <button type="button" class="ramph-conv-btn" data-val="maybe" data-count="<?php echo esc_attr( $count_maybe ); ?>">
+                                        <span class="ramph-conv-btn-title">+ Maybe</span>
+                                        <span class="ramph-conv-btn-hint"><?php echo esc_html( number_format( $count_maybe ) ); ?> possible front-end</span>
+                                    </button>
+                                    <button type="button" class="ramph-conv-btn" data-val="all" data-count="<?php echo esc_attr( $count_all ); ?>">
+                                        <span class="ramph-conv-btn-title">Everything</span>
+                                        <span class="ramph-conv-btn-hint"><?php echo esc_html( number_format( $count_all ) ); ?> all collected</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <?php endif; ?>
 
                             <div class="ramph-converter-group">
                                 <div class="ramph-converter-group-label">Format</div>

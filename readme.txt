@@ -6,7 +6,7 @@ Tags: translation, multilingual, language switcher, i18n, localisation
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.2.1
+Stable tag: 1.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Copyright: Copyright © Rob Art | Illustration 2026
@@ -147,6 +147,13 @@ For bug reports or feature requests, please use the support forum on the plugin 
 
 == Changelog ==
 
+= 1.3.0 =
+* Fixed: with the scanner set to front-end only (Backend / Admin strings switched off), admin-only text is now properly left out. The scan was still collecting large numbers of back-office strings — settings pages, importers, payment-gateway and REST code, builder editor screens, internal engine code and the like — from WooCommerce and other plugins, which padded your translation list with text no visitor ever sees. The front-end/back-end filter now recognises these by their location far more thoroughly, so a front-end-only scan is much leaner. WooCommerce in particular drops by roughly four-fifths. Run the scanner again to clear previously collected back-office strings. Note: WooCommerce's own shop, cart and checkout wording is best translated with its official language pack rather than by Metaphrii.
+* Added: the scan report now tells you how many back-office strings were filtered out of a front-end-only scan, so nothing is quietly dropped without a count.
+* Added (Pro): a "Clean up" tab on the Translations screen. It scores every collected string for how likely it is to be back-office text no visitor sees, pre-ticks the likely ones, and lets you review and remove them in bulk — or restore a file the filter set aside by mistake. Removed strings move to the Orphaned view and can be brought back at any time.
+* Added (Pro): an optional "Paint-scan cross-check" on the Scanner screen. When switched on, Metaphrii loads every published page as the logged-in admin — so maintenance or coming-soon mode is no obstacle — and marks each string that appears in the page's rendered HTML as confirmed front-end, so it is kept. It only ever confirms a string is used; it never removes one just because a page did not show it, so your live translations are safe. In Clean up it keeps the confirmed strings and pre-ticks only those the likelihood score also judges to be back-office; anything uncertain is left alone for you to decide. It visits each page once, so it's thorough but slower — yours to turn on when you want it. Note: text that a page builder paints entirely in the browser may not appear in the page's HTML, so such strings are treated as unconfirmed rather than unused.
+* Added (Pro): after a paint scan, the Translations screen sorts your strings into tabs so the translation job becomes clear. Untranslated now lists only the strings confirmed to appear on a real page; two new tabs hold the rest — "Maybe" (not seen in the page HTML but possibly text a page builder renders in the browser, kept for review) and "Backend" (admin and editor text no visitor sees, the review-and-remove set). This only sorts the tabs — nothing is deleted and every string is still translatable from any tab. On the Clean up tab the selection now shows the full set size and offers "select all across pages", so a removal can clear the whole Backend set at once rather than one page at a time.
+
 = 1.2.1 =
 * Added: categories, tags and product attributes (such as sizes and colours), and their descriptions, can now be translated. The scanner has a new "Categories, Tags & Attributes" option (on by default), and the translations appear on your site in category and tag links, archive titles, product attribute values and the tag descriptions shown on product pages. WooCommerce's own cache of product terms is rebuilt for each visitor, so one visitor's language never shows to the next.
 * Added: the type filter on the Translations screen now lists every kind of text Metaphrii collects, with proper names and counts (empty ones greyed out), plus a new "Where it's from" group — Pages, Posts, Products, Media and so on — to see all the text from one kind of content together.
@@ -246,6 +253,9 @@ For bug reports or feature requests, please use the support forum on the plugin 
 Older versions (0.3.7 and earlier) are listed in changelog.txt in the plugin folder.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+A front-end-only scan now leaves out admin text properly, so your string list is far leaner. A new paint scan loads your pages and sorts collected strings into those that appear on a real page and those that don't — nothing is removed without your say-so.
 
 = 1.2.1 =
 Categories, tags and product attributes can now be translated, and Pro's Beaver Builder translations now show on your site.

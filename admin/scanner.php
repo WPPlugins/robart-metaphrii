@@ -172,7 +172,22 @@ function ramph_page_scanner() {
                                 <span class="ramph-flip-track"><span class="ramph-flip-thumb"></span></span>
                             </label>
                         </div>
+                        <?php
+                        /**
+                         * Pro toggles that belong in the Frontend/Backend scan-options row.
+                         * Inert in the free build. The paint-scan cross-check hooks here.
+                         */
+                        do_action( 'ramph_pro_scanner_toggles', $is_pro );
+                        ?>
                     </div>
+
+                    <?php
+                    /**
+                     * Full-width content below the scan-options row (hints, progress bars).
+                     * Inert in the free build. The paint-scan hint + progress render here.
+                     */
+                    do_action( 'ramph_pro_scanner_after_toggles', $is_pro );
+                    ?>
 
                     <!-- Run Scan button -->
                     <div class="ramph-scanner-run">

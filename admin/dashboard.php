@@ -41,7 +41,20 @@ function ramph_page_dashboard() {
         $t_languages    = esc_sql( ramph_table( 'languages' ) );
 
         // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names from ramph_table(); the type lists are fixed strings and the ID list is intval()'d. Values go through prepare().
-        $total_strings = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$t_strings} WHERE status = 'active'" );
+        // After a paint scan the real translation job is the confirmed-render set (paint_bucket = 1),
+        // matching the Translations screen's Untranslated tab. Before any paint run, every string is
+        // bucket 0 and the dashboard counts the whole active set as before. The paint-bucket clause
+        // narrows the "how much is there to translate" figures (total, untranslated, per-language %);
+        // it does NOT touch the string-types breakdown or the DB-size panels, which describe
+        // everything collected.
+        // $paint_ran decides whether to add the "AND paint_bucket = 1" clause to the job figures. The
+        // bucket number is a fixed literal; the table name comes from ramph_table().
+        $paint_ran  = function_exists( 'ramph_paint_has_run' ) && ramph_paint_has_run();
+        if ( $paint_ran ) {
+            $total_strings = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$t_strings} WHERE status = 'active' AND paint_bucket = 1" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table(); fixed literal query.
+        } else {
+            $total_strings = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$t_strings} WHERE status = 'active'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table(); fixed literal query.
+        }
 
         // Frontend / backend split
         $frontend_types = array( 'post_content', 'post_title', 'post_excerpt', 'media_alt', 'theme_php', 'theme_js' );
@@ -84,11 +97,21 @@ function ramph_page_dashboard() {
 
             $lang_id = (int) $lang['id'];
 
-            $complete = (int) $wpdb->get_var( $wpdb->prepare(
-                "SELECT COUNT(*) FROM {$t_translations}
-                 WHERE language_id = %d AND status = 'complete'",
-                $lang_id
-            ) );
+            // Complete count is scoped to the same job as the total, so the percentage is
+            // complete-of-the-real-job (confirmed-render after a paint run), not of everything.
+            $complete = (int) ( $paint_ran
+                ? $wpdb->get_var( $wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$t_translations} t
+                     JOIN {$t_strings} s ON s.id = t.string_id
+                     WHERE t.language_id = %d AND t.status = 'complete' AND s.status = 'active' AND s.paint_bucket = %d",
+                    $lang_id, 1
+                ) )
+                : $wpdb->get_var( $wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$t_translations} t
+                     JOIN {$t_strings} s ON s.id = t.string_id
+                     WHERE t.language_id = %d AND t.status = 'complete' AND s.status = 'active'",
+                    $lang_id
+                ) ) );
 
             $lang_needs_review = (int) $wpdb->get_var( $wpdb->prepare(
                 "SELECT COUNT(*) FROM {$t_translations}
@@ -128,16 +151,20 @@ function ramph_page_dashboard() {
         $lang_count = count( $lang_ids );
         if ( $lang_count > 0 && $total_strings > 0 ) {
             $in_ids = implode( ',', array_map( 'intval', $lang_ids ) );
+            // Bucket clause and its %d bind arg are added only after a paint run; the value (1) is
+            // always a bound placeholder, never interpolated.
+            $bucket_sql  = $paint_ran ? ' AND s.paint_bucket = %d' : '';
+            $bucket_args = $paint_ran ? array( 1 ) : array();
             $untranslated = (int) $wpdb->get_var( $wpdb->prepare(
                 "SELECT COUNT(*) FROM {$t_strings} s
-                 WHERE s.status = 'active'
+                 WHERE s.status = 'active'{$bucket_sql}
                  AND (
                      SELECT COUNT(*) FROM {$t_translations} t
                      WHERE t.string_id = s.id
                      AND t.status = 'complete'
                      AND t.language_id IN ({$in_ids})
                  ) < %d",
-                $lang_count
+                array_merge( $bucket_args, array( $lang_count ) )
             ) );
         }
 

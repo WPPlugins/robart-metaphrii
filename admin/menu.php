@@ -18,6 +18,20 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 // phpcs:disable WordPress.WP.EnqueuedResourceParameters.NotInFooter
 // phpcs:disable WordPress.WP.EnqueuedResourceParameters.MissingVersion
 
+/**
+ * Asset version string for cache-busting: the file's mtime, falling back to the plugin version.
+ * Using mtime means a changed JS/CSS always busts the browser cache even between releases (the
+ * plugin version doesn't move for every dev tweak), so a deploy is never served stale.
+ *
+ * @param string $rel Path relative to the plugin root, e.g. 'assets/js/admin/scanner.js'.
+ */
+if ( ! function_exists( 'ramph_asset_ver' ) ) {
+	function ramph_asset_ver( string $rel ): string { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- ramph_ is the plugin prefix.
+		$abs = RAMPH_PATH . ltrim( $rel, '/' );
+		return file_exists( $abs ) ? (string) filemtime( $abs ) : RAMPH_VERSION;
+	}
+}
+
 add_action( 'admin_menu', 'ramph_register_menu' );
 
 function ramph_register_menu() {
@@ -105,7 +119,7 @@ function ramph_enqueue_admin_assets( $hook ) {
 
     // Scanner — panel switches follow their ticks.
     if ( $ramph_page === 'robart-metaphrii-scanner' ) {
-        wp_enqueue_script( 'ramph-scanner', RAMPH_URL . 'assets/js/admin/scanner.js', array(), RAMPH_VERSION, true );
+        wp_enqueue_script( 'ramph-scanner', RAMPH_URL . 'assets/js/admin/scanner.js', array(), ramph_asset_ver( 'assets/js/admin/scanner.js' ), true );
         wp_localize_script( 'ramph-scanner', 'ramphScanner', array(
             'nonce'           => wp_create_nonce( 'ramph_scanner_nonce' ),
             'ajaxUrl'         => admin_url( 'admin-ajax.php' ),

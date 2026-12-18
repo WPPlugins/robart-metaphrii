@@ -61,15 +61,23 @@ function ramph_page_manage_translations() {
     // For tab counts and orphan detection we use first lang as reference
     $ref_lang_id = $lang_ids[0] ?? 0;
 
-    // Tab definitions
+    // Tab definitions. The "Maybe" and "Backend" tabs only appear once a paint scan has triaged the
+    // strings (before that every string is bucket 0 and these tabs would be empty/meaningless).
+    $tab_paint_ran = function_exists( 'ramph_paint_has_run' ) && ramph_paint_has_run();
     $tabs = array(
         'untranslated' => array( 'label' => 'Untranslated', 'colour' => 'red',     'icon' => 'status_untranslated_blue.svg' ),
         'draft'        => array( 'label' => 'Draft',        'colour' => 'blue',    'icon' => 'status_draft_blue.svg' ),
         'needs_review' => array( 'label' => 'Needs Review', 'colour' => 'amber',   'icon' => 'status_needs_review_blue.svg' ),
-        'orphaned'     => array( 'label' => 'Orphaned',     'colour' => 'muted',   'icon' => 'status_orphaned_blue.svg' ),
-        'complete'     => array( 'label' => 'Complete',     'colour' => 'green',   'icon' => 'status_complete.svg' ),
-        'all'          => array( 'label' => 'All',          'colour' => 'neutral', 'icon' => '' ),
     );
+    if ( $tab_paint_ran ) {
+        // Maybe   = probably client-rendered front-end copy the crawl couldn't see — review/translate.
+        // Backend = plumbing/admin strings — the review-and-remove set (Clean up is the engine).
+        $tabs['maybe']   = array( 'label' => 'Maybe',   'colour' => 'amber',   'icon' => 'maybe-blue.svg', 'tooltip' => 'Not seen in page HTML but may be front-end text a page builder renders in the browser. Kept and translatable — review before removing.' );
+        $tabs['backend'] = array( 'label' => 'Backend', 'colour' => 'muted',   'icon' => 'back-end-blue.svg', 'tooltip' => 'Not seen on any page and scored as back-office (plugin/theme admin & editor UI). The review-and-remove set — nothing is deleted until you remove it.' );
+    }
+    $tabs['orphaned'] = array( 'label' => 'Orphaned',     'colour' => 'muted',   'icon' => 'status_orphaned_blue.svg' );
+    $tabs['complete'] = array( 'label' => 'Complete',     'colour' => 'green',   'icon' => 'status_complete.svg' );
+    $tabs['all']      = array( 'label' => 'All',          'colour' => 'neutral', 'icon' => '' );
 
     $strings_table      = esc_sql( ramph_table( 'strings' ) );
     $translations_table = esc_sql( ramph_table( 'translations' ) );
@@ -100,10 +108,17 @@ function ramph_page_manage_translations() {
 
     $where_parts[]  = 's.status = %s';
     $where_values[] = 'active';
+    $paint_ran = function_exists( 'ramph_paint_has_run' ) && ramph_paint_has_run();
     if ( $tab === 'orphaned' ) {
         $where_parts[] = "s.confidence = 0";
     } elseif ( $tab === 'all' ) {
         // Active strings only.
+    } elseif ( $tab === 'maybe' ) {
+        // Paint triage: unseen-in-HTML, low admin score — probably client-rendered front-end copy.
+        $where_parts[] = 's.paint_bucket = 2';
+    } elseif ( $tab === 'backend' ) {
+        // Paint triage: unseen-in-HTML, high admin score — plumbing/admin, the review-and-remove set.
+        $where_parts[] = 's.paint_bucket = 3';
     } elseif ( $tab === 'untranslated' ) {
         if ( $partial_filter ) {
             $where_parts[]  = 's.workflow_status = %s';
@@ -112,6 +127,10 @@ function ramph_page_manage_translations() {
             $where_parts[]  = 's.workflow_status IN (%s, %s)';
             $where_values[] = 'untranslated';
             $where_values[] = 'partial';
+        }
+        // After a paint run the Untranslated job narrows to the confirmed-render bucket.
+        if ( $paint_ran ) {
+            $where_parts[] = 's.paint_bucket = 1';
         }
     } else {
         $where_parts[]  = 's.workflow_status = %s';
@@ -313,7 +332,7 @@ function ramph_page_manage_translations() {
                         $cls       = 'ramph-tab ramph-trans-tab ramph-trans-tab--' . $t_def['colour'] . ( $is_active ? ' ramph-tab-active' : '' );
                         $count     = $tab_counts[ $t_key ] ?? 0;
                     ?>
-                        <a href="<?php echo esc_url( ramph_trans_url( array( 'ramph_tab' => $t_key, 'ramph_page' => 1 ) ) ); ?>" class="<?php echo esc_attr( $cls ); ?>" data-ramph-tab="<?php echo esc_attr( $t_key ); ?>">
+                        <a href="<?php echo esc_url( ramph_trans_url( array( 'ramph_tab' => $t_key, 'ramph_page' => 1 ) ) ); ?>" class="<?php echo esc_attr( $cls ); ?>" data-ramph-tab="<?php echo esc_attr( $t_key ); ?>"<?php echo ! empty( $t_def['tooltip'] ) ? ' title="' . esc_attr( $t_def['tooltip'] ) . '"' : ''; ?>>
                             <?php if ( $t_def['icon'] ) : ?>
                                 <img src="<?php echo esc_url( $icon_base . $t_def['icon'] ); ?>" alt="" class="ramph-trans-tab-icon">
                             <?php endif; ?>
@@ -321,8 +340,28 @@ function ramph_page_manage_translations() {
                             <span class="ramph-trans-tab-count"<?php echo esc_html( $count > 0 ? '' : ' hidden' ); ?>><?php echo esc_html( $count ); ?></span>
                         </a>
                     <?php endforeach; ?>
+                    <?php
+                    /**
+                     * Extra tabs on the Translations screen (Pro adds the "Clean up" autopsy tab).
+                     * Echoes an <a class="ramph-tab ..."> link. Inert in the free build.
+                     *
+                     * @param string $tab The currently active tab key.
+                     */
+                    do_action( 'ramph_trans_after_tabs', $tab );
+                    ?>
                 </div>
 
+                <?php
+                /**
+                 * Lets Pro take over the list area for its own tab (the autopsy panel).
+                 * Return true to suppress the normal string table below.
+                 *
+                 * @param bool   $handled Default false.
+                 * @param string $tab     Active tab key.
+                 */
+                $ramph_body_taken = (bool) apply_filters( 'ramph_trans_render_body', false, $tab );
+                if ( ! $ramph_body_taken ) :
+                ?>
                 <!-- ── Table ── -->
                 <?php if ( empty( $strings ) ) : ?>
                     <div class="ramph-trans-empty">
@@ -543,6 +582,17 @@ function ramph_page_manage_translations() {
                 <?php endif; ?>
 
                 <?php endif; // end strings ?>
+                <?php endif; // end ramph_body_taken (Pro autopsy panel replaces the list) ?>
+
+                <?php
+                /**
+                 * After the list/panel inside the main column — Pro renders the autopsy panel
+                 * markup here when its tab is active (it checks the active tab itself).
+                 *
+                 * @param string $tab Active tab key.
+                 */
+                do_action( 'ramph_trans_after_body', $tab );
+                ?>
 
             </div><!-- /.ramph-trans-main -->
 

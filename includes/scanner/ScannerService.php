@@ -50,7 +50,9 @@ class RAMPH_ScannerService {
      * @return array { candidates: RAMPH_StringCandidate[], files_scanned: int, errors: string[] }
      */
     public function run( array $scope ): array {
-        $this->limit_notes = array();
+        $this->limit_notes   = array();
+        $this->skipped_log   = array();
+        $this->skipped_total = 0;
         $all_candidates = array();
         $files_scanned  = 0;
         $errors         = array();
@@ -155,12 +157,24 @@ class RAMPH_ScannerService {
         $before         = count( $all_candidates );
         $all_candidates = $this->deduplicate( $all_candidates );
 
+        // Persist the frontend-only skip log so the Pro autopsy can restore false positives.
+        // Kept small (path => count/type/sample); refreshed each scan.
+        if ( $this->skipped_total > 0 ) {
+            update_option( 'ramph_scan_skipped_log', $this->skipped_log, false );
+            update_option( 'ramph_scan_skipped_total', $this->skipped_total, false );
+        } else {
+            delete_option( 'ramph_scan_skipped_log' );
+            delete_option( 'ramph_scan_skipped_total' );
+        }
+
         return array(
             'candidates'    => $all_candidates,
             'files_scanned' => $files_scanned,
             'errors'        => $errors,
             'duplicates'    => $before - count( $all_candidates ),
             'limits'        => $this->limit_notes,
+            'skipped_total' => $this->skipped_total,
+            'skipped_files' => count( $this->skipped_log ),
         );
     }
 
@@ -225,8 +239,7 @@ class RAMPH_ScannerService {
             if ( str_contains( $path, '/node_modules/' ) ) continue;
 
             // Frontend/backend filter based on path heuristics
-            $is_admin_file = str_contains( $path, '/admin/' ) || str_contains( $path, '/backend/' );
-            if ( $is_admin_file && ! $backend ) continue;
+            $is_admin_file = self::is_admin_path( $path );
             if ( ! $is_admin_file && ! $frontend ) continue;
 
             try {
@@ -237,6 +250,15 @@ class RAMPH_ScannerService {
                         $c->type = $source_type;
                     }
                 }
+
+                // Frontend-only scan: an admin file is filtered out, but we record WHAT was
+                // skipped (path + the strings it holds) so the scan report can show the count
+                // and the Pro autopsy can restore a whole file if the filter was wrong.
+                if ( $is_admin_file && ! $backend ) {
+                    $this->record_skipped_file( $path, $source_type, $file_candidates );
+                    continue;
+                }
+
                 $candidates    = array_merge( $candidates, $file_candidates );
                 $files_scanned++;
             } catch ( \Exception $e ) {
@@ -245,6 +267,110 @@ class RAMPH_ScannerService {
         }
 
         return compact( 'candidates', 'files_scanned', 'errors' );
+    }
+
+    /**
+     * Skip log for the frontend-only scan.
+     *
+     * When Scan Backend is OFF, admin files are not collected — but nothing is silently lost:
+     * each skipped file is recorded here with the number of translatable strings it held and a
+     * small sample of them. The scan report shows the total ("Skipped N backend strings"), and
+     * the Pro autopsy reads this log to let the user restore a file the filter wrongly flagged.
+     *
+     * @var array<string,array{count:int,type:string,sample:string[]}>
+     */
+    protected $skipped_log = array();
+
+    /** Total translatable strings skipped as backend in this run (frontend-only scope). */
+    protected $skipped_total = 0;
+
+    /**
+     * Record one admin file that the frontend-only scan skipped.
+     *
+     * @param RAMPH_StringCandidate[] $file_candidates
+     */
+    protected function record_skipped_file( string $path, string $source_type, array $file_candidates ): void {
+        $n = count( $file_candidates );
+        if ( $n < 1 ) {
+            return; // nothing translatable in it — not worth logging
+        }
+        $sample = array();
+        foreach ( array_slice( $file_candidates, 0, 3 ) as $c ) {
+            $sample[] = (string) ( $c->text ?? '' );
+        }
+        $this->skipped_total       += $n;
+        $this->skipped_log[ $path ] = array(
+            'count'  => $n,
+            'type'   => $source_type,
+            'sample' => $sample,
+        );
+    }
+
+    /**
+     * Decide whether a PHP file is "admin / backend" for the frontend/backend scope filter.
+     *
+     * Source code can't tell us for certain whether a __() string reaches a visitor — a
+     * plugin can print the same string on the shop and in its settings screen. So we work
+     * from the path, which in practice sorts the overwhelming majority correctly:
+     *
+     *   - Explicit admin/backend directories.
+     *   - WordPress/WooCommerce conventions: includes/admin*, *-admin.php, class-*-admin.php,
+     *     settings pages, importers/exporters, WP-CLI commands.
+     *   - Engine internals that never emit visitor text: REST/Store API, src/Internal,
+     *     src/Database, bundled libraries (action-scheduler, /packages/).
+     *   - Pure data arrays that ship fully translated in the locale's language pack and so
+     *     must never be sent for translation: WooCommerce i18n/states|countries|currencies|continents.
+     *   - Admin-only UI: the Customizer and widget admin classes.
+     *
+     * This is deliberately broad: when the Backend scope is OFF, a false "this is admin"
+     * only means a borderline string isn't captured — and anything genuinely visitor-facing
+     * that it skips (Woo cart/checkout/emails, etc.) is covered by the locale language pack,
+     * not by Metaphrii. Tune per site with the 'ramph_admin_path_pattern' filter.
+     *
+     * @param string $path Absolute file path (forward slashes).
+     * @return bool True if the file should be treated as backend/admin.
+     */
+    public static function is_admin_path( string $path ): bool {
+        $path = str_replace( '\\', '/', $path );
+
+        // One case-insensitive alternation. Kept as a single pattern so it's cheap to run
+        // per file and easy to read/extend. Anchored loosely on path segments, not filenames
+        // alone, to avoid matching e.g. a legitimate "administrator-greeting" string file.
+        $pattern = '~'
+            . '/admin/|/backend/|'                               // explicit admin dirs
+            . '/includes/admin|/admin-|'                         // includes/admin*, admin-views/, admin-*
+            . '-admin\.php$|class-[a-z0-9-]*-admin|'             // *-admin.php, class-*-admin.php
+            . '/settings/|-settings\.php$|/settings\.php$|class-[a-z0-9-]*-settings|' // settings pages: dir, *-settings.php, bare settings.php, class-*-settings
+            . 'customizer\.php$|'                                // theme inc/customizer.php (a FILE, not just /customizer/ dir)
+            . '/importers?/|/exporters?/|/export/|class-[a-z0-9-]*-(?:importer|exporter)|' // import/export tooling
+            . '/cli/|class-[a-z0-9-]*-cli|'                      // WP-CLI
+            . '/rest-api/|/storeapi/|/store-api/|class-[a-z0-9-]*-rest|rest-[a-z0-9-]*\.php$|' // REST: dirs + class-*-rest*, rest-*.php
+            . '/src/internal/|/src/database/|'                   // engine internals
+            . '/gateways?/|class-[a-z0-9-]*-gateway|'            // payment gateway settings (Authorize.net etc.)
+            . '/editor/|/editor-templates/|/admin-templates/|'  // builder editor UIs (Elementor etc.)
+            . '/packages/|/action-scheduler/|'                   // bundled libraries
+            . '/i18n/(?:states|countries|currencies|continents)|' // data arrays (ship in language pack)
+            . '/customizer/|/widgets/'                           // admin-side UI
+            . '~i';
+
+        /**
+         * Filter the admin-path detection pattern, or short-circuit with a boolean.
+         *
+         * Return null (default) to use the built-in pattern. Return true/false to force
+         * the decision for this path. Return a string to replace the regex entirely.
+         *
+         * @param string|bool|null $pattern Built-in regex (default).
+         * @param string           $path    The file path being classified.
+         */
+        $override = apply_filters( 'ramph_admin_path_pattern', $pattern, $path );
+        if ( is_bool( $override ) ) {
+            return $override;
+        }
+        if ( is_string( $override ) && '' !== $override ) {
+            $pattern = $override;
+        }
+
+        return (bool) preg_match( $pattern, $path );
     }
 
     /**

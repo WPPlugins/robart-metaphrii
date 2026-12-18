@@ -49,7 +49,15 @@ function ramph_render_dashboard_widget(): void {
     $languages_table    = esc_sql( ramph_table( 'languages' ) );
     $translations_table = esc_sql( ramph_table( 'translations' ) );
 
-    $total_strings  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$strings_table} WHERE status = 'active'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+    // After a paint scan the translation job is the confirmed-render set (paint_bucket = 1); before
+    // one, every active string counts. Keeps the widget's Strings figure and coverage % in step with
+    // the dashboard. The bucket number is a fixed literal; the table name comes from ramph_table().
+    $paint_ran = ( function_exists( 'ramph_paint_has_run' ) && ramph_paint_has_run() );
+    if ( $paint_ran ) {
+        $total_strings = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$strings_table} WHERE status = 'active' AND paint_bucket = 1" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table(); fixed literal query.
+    } else {
+        $total_strings = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$strings_table} WHERE status = 'active'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table(); fixed literal query.
+    }
     $last_scan_time = get_option( 'ramph_last_scan_time', 0 );
     $last_scan_total = get_option( 'ramph_last_scan_total', null );
 
@@ -86,14 +94,13 @@ function ramph_render_dashboard_widget(): void {
                 <div class="ramph-dw-section-title">Coverage by Language</div>
 
                 <?php foreach ( $target_langs as $lang ) :
-                    $lang_id = (int) $wpdb->get_var( $wpdb->prepare(
-                        "SELECT id FROM {$languages_table} WHERE code = %s LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
-                        $lang['code']
-                    ) );
-                    $complete = (int) $wpdb->get_var( $wpdb->prepare(
-                        "SELECT COUNT(*) FROM {$translations_table} WHERE language_id = %d AND status = 'complete'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
-                        $lang_id
-                    ) );
+                    $lang_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$languages_table} WHERE code = %s LIMIT 1", $lang['code'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+                    // paint_bucket is a fixed integer literal; lang id is bound with %d.
+                    if ( $paint_ran ) {
+                        $complete = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$translations_table} t JOIN {$strings_table} s ON s.id = t.string_id WHERE t.language_id = %d AND t.status = 'complete' AND s.status = 'active' AND s.paint_bucket = 1", $lang_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names from ramph_table().
+                    } else {
+                        $complete = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$translations_table} t JOIN {$strings_table} s ON s.id = t.string_id WHERE t.language_id = %d AND t.status = 'complete' AND s.status = 'active'", $lang_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names from ramph_table().
+                    }
                     $pct = $total_strings > 0 ? min( 100, round( ( $complete / $total_strings ) * 100 ) ) : 0;
                     $fill_class = $pct >= 100 ? ' ramph-dw-bar-fill--complete' : '';
                 ?>

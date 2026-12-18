@@ -85,6 +85,9 @@ function ramph_create_tables() {
         status           ENUM('active','archived','deleted') DEFAULT 'active',
         workflow_status  ENUM('untranslated','partial','draft','needs_review','complete') DEFAULT 'untranslated',
         confidence       TINYINT UNSIGNED DEFAULT 100,
+        seen_on_page     SMALLINT UNSIGNED DEFAULT 0,
+        first_seen_url   VARCHAR(500),
+        paint_bucket     TINYINT UNSIGNED DEFAULT 0,
         created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at       DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         PRIMARY KEY  (id),
@@ -92,6 +95,8 @@ function ramph_create_tables() {
         KEY idx_type (type),
         KEY idx_status (status),
         KEY idx_origin_post (origin_post_id),
+        KEY idx_seen (seen_on_page),
+        KEY idx_paint_bucket (paint_bucket),
         KEY idx_gettext (type, text_domain)
     ) {$charset};";
     dbDelta( $sql );
@@ -221,6 +226,20 @@ function ramph_maybe_migrate() {
     $col_exists = $wpdb->get_results( "SHOW COLUMNS FROM {$table} LIKE 'workflow_status'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
     if ( empty( $col_exists ) ) {
         $wpdb->query( "ALTER TABLE {$table} ADD COLUMN workflow_status ENUM('untranslated','partial','draft','needs_review','complete') DEFAULT 'untranslated' AFTER status" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+    }
+
+    // v1.3.x (schema 3) — paint-scan: record whether/where each string rendered on a real page.
+    if ( empty( $wpdb->get_results( "SHOW COLUMNS FROM {$table} LIKE 'seen_on_page'" ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+        $wpdb->query( "ALTER TABLE {$table} ADD COLUMN seen_on_page SMALLINT UNSIGNED DEFAULT 0 AFTER confidence" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+    }
+    if ( empty( $wpdb->get_results( "SHOW COLUMNS FROM {$table} LIKE 'first_seen_url'" ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+        $wpdb->query( "ALTER TABLE {$table} ADD COLUMN first_seen_url VARCHAR(500) AFTER seen_on_page" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+    }
+
+    // v1.3.x (schema 4) — paint-scan triage: 0 pre-scan/unknown, 1 render, 2 maybe, 3 backend.
+    // Written once when a paint run finalises; drives the Untranslated / Maybe / Backend tabs.
+    if ( empty( $wpdb->get_results( "SHOW COLUMNS FROM {$table} LIKE 'paint_bucket'" ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
+        $wpdb->query( "ALTER TABLE {$table} ADD COLUMN paint_bucket TINYINT UNSIGNED DEFAULT 0 AFTER first_seen_url" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from ramph_table().
     }
 
     // Bring every table up to the current definitions (adds the ai_usage table and any
